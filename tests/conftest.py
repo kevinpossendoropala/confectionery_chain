@@ -22,7 +22,6 @@ MODULE_EXE = {
     'iccing': 'models/ICCING/iccing',
     'amptgenesis': 'models/AMPTGenesis/build/AMPT-Genesis.exe',
     'ccake': 'models/CCAKE/build/ccake',
-    'is3d': 'models/iS3D/iS3D',
     'bqssampler': 'models/BQSSampler/build/particlizer',
     'smash': os.path.join(os.environ.get('CONDA_PREFIX', '/nonexistent'), 'bin', 'smash'),
     'qvector_writter': 'models/qvector_writter/build/qvector_writter.exe',

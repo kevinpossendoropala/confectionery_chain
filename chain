@@ -18,7 +18,7 @@ source "$HERE/setup/common.sh"
 
 # ---------------------------------------------------------------- registry --
 # Build order matters: deps of later modules come first.
-MODULES=(ampt trento iccing amptgenesis ccake is3d bqssampler
+MODULES=(ampt trento iccing amptgenesis ccake bqssampler
          analytical_cooperfrye decays smash qvector_writter qvector_analysis
          freestream sample_dijets)
 
@@ -28,7 +28,6 @@ declare -A MOD_PATH=(
   [iccing]=models/ICCING
   [amptgenesis]=models/AMPTGenesis
   [ccake]=models/CCAKE
-  [is3d]=models/iS3D
   [bqssampler]=models/BQSSampler
   [analytical_cooperfrye]=models/analytical_cooperfrye
   [decays]=models/decays
@@ -46,7 +45,6 @@ declare -A MOD_EXE=(
   [iccing]=models/ICCING/iccing
   [amptgenesis]=models/AMPTGenesis/build/AMPT-Genesis.exe
   [ccake]=models/CCAKE/build/ccake
-  [is3d]=models/iS3D/iS3D
   [bqssampler]=models/BQSSampler/build/particlizer
   [analytical_cooperfrye]=models/analytical_cooperfrye/fo
   [decays]=models/decays/build/decays
@@ -99,7 +97,7 @@ run_logged() {  # <name> <script> [env...]
 
 # Populate any submodule whose working tree is still empty, so a plain
 # `git clone` (no --recurse-submodules) is enough. Already-checked-out
-# submodules — including the intentionally-dirty ones (BQSSampler, iS3D) — are
+# submodules — including intentionally-dirty ones (e.g. BQSSampler) — are
 # left untouched, honoring the same leave-dirty policy as `./chain update`.
 ensure_submodules() {
   local path
@@ -244,7 +242,6 @@ cmd_doctor() {
   check "Cabana headers" test -f "${CONDA_PREFIX:-/none}/include/Cabana_Core.hpp"
   echo "tables:"
   check "tables/thermo.h5 (CCAKE EoS)" test -s "$WORKDIR/tables/thermo.h5"
-  check "tables/iS3D" test -d "$WORKDIR/tables/iS3D/tables"
   check "tables/BQSSampler" test -s "$WORKDIR/tables/BQSSampler/grad_coeffs.dat"
   echo "module executables:"
   local m

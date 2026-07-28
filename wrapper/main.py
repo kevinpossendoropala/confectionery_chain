@@ -3,7 +3,6 @@ from specializations.trento_initial_condition import TrentoInitialCondition
 from specializations.ICCING_overlay import ICCINGOverlay
 from specializations.freestreaming_preequilibrium import Freestreaming
 from specializations.ccake_hydro import CCAKEHydro
-from specializations.is3d_particlization import iS3DParticlization
 from specializations.BQSSampler_particlization import BQSSamplerParticlization
 from specializations.analytical_particlization import AnalyticalParticlization
 from specializations.smash_afterburner import SMASHAfterburner
@@ -153,9 +152,7 @@ def main():
         update_hydro_type(db_connection, args.event_id, hydro_type)
         # Update centrality_estimator in the database
 
-        if particlization_type == 'is3d':
-            particlization_stage = iS3DParticlization(config, db_connection)
-        elif particlization_type == 'bqssampler':
+        if particlization_type == 'bqssampler':
             particlization_stage = BQSSamplerParticlization(config, db_connection)
         elif particlization_type == 'analytical':
             particlization_stage = AnalyticalParticlization(config, db_connection)

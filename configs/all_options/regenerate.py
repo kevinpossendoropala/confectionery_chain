@@ -157,8 +157,6 @@ def main():
                 'hydrodynamics', 'CCAKE',
                 {k: v for k, v in HY['properties'].items() if k != 'type'},
                 params_wrapped=False)
-    write_stage('is3d.yaml', 'iS3D', 'particlization',
-                'particlization', 'is3d', params_of(PA, 'is3d'))
     write_stage('bqssampler.yaml', 'BQSSampler', 'particlization',
                 'particlization', 'BQSSampler', params_of(PA, 'BQSSampler'))
     write_stage('analytical.yaml', 'ANALYTICAL', 'particlization',

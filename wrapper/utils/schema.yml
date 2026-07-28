@@ -1341,70 +1341,8 @@ properties:
         properties:
           type:
             type: string
-            enum: [is3d, analytical, BQSSampler, none]   # none to disable
+            enum: [analytical, BQSSampler, none]   # none to disable
         allOf:
-          # ---- iS3D ----
-          - if:
-              properties: { type: { const: is3d } }
-            then:
-              properties:
-                parameters:
-                  type: object
-                  additionalProperties: false
-                  properties:
-                    keep_result:
-                      type: boolean
-                      default: false
-                      description: "If true, persist the sampled particle list (particle_list_osc.dat) to the top-level output dir so it survives end-of-run cleanup."
-                    input_file:
-                      type: string
-                      default: default
-                      description: "Path to freezeout surface file for iS3D."
-                    operation: { type: integer, enum: [0,1,2], default: 2 }
-                    mode:
-                      anyOf:
-                        - { type: string, enum: ["default"] }
-                        - { type: integer, enum: [0,1,2,3,4,5,6,7,8,9,10] }
-                      default: "default"
-                    hrg_eos: { type: integer, enum: [1,2,3], default: 2 }
-                    set_FO_temperature: { type: integer, enum: [0,1], default: 0 }
-                    T_switch: { type: number, default: 0.150 }
-                    dimension: { type: integer, enum: [2,3], default: 2 }
-                    df_mode: { type: integer, default: 8 }
-                    include_baryon: { type: integer, default: 1 }
-                    include_bulk_deltaf: { type: integer, default: 0 }
-                    include_shear_deltaf: { type: integer, default: 1 }
-                    include_baryondiff_deltaf: { type: integer, default: 0 }
-                    regulate_deltaf: { type: integer, default: 1 }
-                    outflow: { type: integer, default: 1 }
-                    deta_min: { type: number, default: 1.0e-5 }
-                    group_particles: { type: integer, default: 0 }
-                    particle_diff_tolerance: { type: number, default: 0.01 }
-                    mass_pion0: { type: number, default: 0.180 }
-                    do_resonance_decays: { type: integer, default: 0 }
-                    lightest_particle: { type: integer, default: 111 }
-                    oversample: { type: integer, default: 1 }
-                    min_num_hadrons: { type: number, default: 1.0e+8 }
-                    max_num_samples: { type: integer, default: 1 }
-                    fast: { type: integer, default: 0 }
-                    y_cut: { type: number, default: 5.0 }
-                    seed:
-                      anyOf: [{ type: string }, { type: integer }]
-                      default: "random"
-                    test_sampler: { type: integer, default: 0 }
-                    pT_lower_cut: { type: number, default: 0.0 }
-                    pT_upper_cut: { type: number, default: 3.0 }
-                    pT_bins: { type: integer, default: 100 }
-                    y_bins: { type: integer, default: 50 }
-                    eta_cut: { type: number, default: 7.0 }
-                    eta_bins: { type: integer, default: 70 }
-                    tau_min: { type: number, default: 0.0 }
-                    tau_max: { type: number, default: 12.0 }
-                    tau_bins: { type: integer, default: 120 }
-                    r_min: { type: number, default: 0.0 }
-                    r_max: { type: number, default: 12.0 }
-                    r_bins: { type: integer, default: 60 }
-      
           # ---- BQSSampler ----
           - if:
               properties: { type: { const: BQSSampler } }

@@ -21,7 +21,6 @@ python configs/all_options/regenerate.py
 | `amptgenesis.yaml` | AMPTGenesis | overlay |
 | `freestreaming.yaml` | free-streaming | pre-equilibrium |
 | `ccake.yaml` | CCAKE | hydrodynamics |
-| `is3d.yaml` | iS3D | particlization |
 | `bqssampler.yaml` | BQSSampler | particlization |
 | `analytical.yaml` | analytical Cooper-Frye | particlization |
 | `smash.yaml` | SMASH | afterburner |

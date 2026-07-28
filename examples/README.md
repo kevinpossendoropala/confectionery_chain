@@ -31,7 +31,7 @@ A `TRENTo → free-streaming → CCAKE → …` chain is intentionally not shipp
 the free-streaming stage has a known bug (see
 [../docs/KNOWN_ISSUES.md](../docs/KNOWN_ISSUES.md)).
 
-All particlization uses **BQSSampler** (iS3D is legacy). All EoS notes: the
+All particlization uses **BQSSampler**. All EoS notes: the
 shipped `tables/` are the Houston BSQ tables (muB~0, LHC) and need
 `normalize_by_T: true` + `restrict_mu_T_ratios: true`; baryon-rich BES/AMPT
 runs need a separate baryon-rich holographic EoS (+ gap table), which you must
