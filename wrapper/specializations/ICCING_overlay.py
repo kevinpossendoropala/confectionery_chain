@@ -59,7 +59,9 @@ class ICCINGOverlay(Overlay):
     def generate_seed(self):
         """Check if a seed is provided; if set to random, generate a random seed."""
         if self.config['input']['overlay']['parameters']['seed'] == 'random':
-            seed = random.randint(0, 2**31 - 1)
+            # ICCING treats seed 0 as "seed from the clock", so never draw it:
+            # the seed recorded in the database must be the one actually used.
+            seed = random.randint(1, 2**31 - 1)
             print(f"Generated random seed for ICCING: {seed}")
         else:
             seed = self.config['input']['overlay']['parameters']['seed']
@@ -139,7 +141,7 @@ class ICCINGOverlay(Overlay):
         # go to TMP dir 
         os.chdir(os.path.join(self.config['global']['tmp'], f"event_{event_id}"))
         # Execute the ICCING overlay program
-        executable_path = self.config['global']['basedir'] + '/models/ICCING/iccing'
+        executable_path = self.config['global']['basedir'] + '/models/ICCING/build/iccing'
         command = f"{executable_path} {config_file_path}"
         print(f"Running ICCING overlay with command: {command}")
         subprocess.run([executable_path, config_file_path], check=True)

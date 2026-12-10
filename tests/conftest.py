@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(REPO, 'wrapper'))
 MODULE_EXE = {
     'ampt': 'models/AMPT/ampt',
     'trento': 'models/trento/build/src/trento',
-    'iccing': 'models/ICCING/iccing',
+    'iccing': 'models/ICCING/build/iccing',
     'amptgenesis': 'models/AMPTGenesis/build/AMPT-Genesis.exe',
     'ccake': 'models/CCAKE/build/ccake',
     'bqssampler': 'models/BQSSampler/build/particlizer',
