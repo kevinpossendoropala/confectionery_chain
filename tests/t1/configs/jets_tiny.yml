@@ -62,6 +62,10 @@ input:
       pt_min: 4.0        # pT-hat window must fit inside sqrt(s)/2
       pt_max: 8.0
       vertex_source: binary
+      fragment:          # hadronize the quenched partons (PYTHIA8) and add them to SMASH's input
+        enabled: true
+        merge_into_smash: true
+        seed: 7
     hydro:
       baryon_charge_enabled: true
       strange_charge_enabled: false

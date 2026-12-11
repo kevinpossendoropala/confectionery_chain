@@ -1176,10 +1176,6 @@ properties:
                     type: number
                     default: 0.0
                     description: "Energy-loss coefficient for propagating sources."
-                  entropy_ref:
-                    type: number
-                    default: 1.0
-                    description: "Reference entropy for source deposition."
                   deposit_steps:
                     type: integer
                     default: 1
@@ -1290,6 +1286,45 @@ properties:
               tau:
                 type: number
                 description: "Milne proper time (fm/c) the sampled partons are free-streamed to. Defaults to global.tau_hydro."
+              fragment:
+                type: object
+                additionalProperties: false
+                properties:
+                  enabled:
+                    type: boolean
+                    default: false
+                    description: "After CCAKE, hadronize the BBMG-quenched partons with PYTHIA8 string fragmentation (utils/fragment_jets) into jets/jet_hadrons.dat. Needs jets_sampling.enabled; CCAKE writes the partons' final state to ccake/jet_final.dat."
+                  n_samples:
+                    type: integer
+                    minimum: 1
+                    description: "Independent fragmentations of the same quenched partons. Defaults to particlization.parameters.samples when merge_into_smash is true, else 1."
+                  merge_into_smash:
+                    type: boolean
+                    default: false
+                    description: "Append fragmentation k to block '# event k' of the BQSSampler particle list (written as BQSSampler/particle_list_with_jets.dat; the original is untouched) and run SMASH on the merged list. Needs particlization BQSSampler and afterburner smash."
+                  drop_remnant_hadrons:
+                    type: boolean
+                    default: true
+                    description: "In the SMASH merge, drop hadrons flagged from_remnant (the beam-side half of a string closed with soft colour partners). jet_hadrons.dat always keeps them."
+                  remnant_energy:
+                    type: number
+                    default: 1.0
+                    description: "Energy [GeV] of each beam-side colour partner that closes a prong which cannot form a colour singlet with its partner prong."
+                  seed:
+                    type: integer
+                    minimum: 0
+                    default: 0
+                    description: "PYTHIA seed base; sample k uses seed+k. 0 draws a seed from the hardware RNG and records it in jet_hadrons.dat."
+                  stable_list:
+                    type: string
+                    enum: [smash, none]
+                    default: smash
+                    description: "'smash' keeps every species SMASH knows (models/smash/input/particles.txt) stable so SMASH decays them; 'none' switches PYTHIA decays off."
+                  pythia_extra:
+                    type: array
+                    items: { type: string }
+                    default: []
+                    description: "Extra PYTHIA readString lines, e.g. 'HadronLevel:mStringMin = 1.0'."
 
           output:
             type: object
@@ -1380,11 +1415,37 @@ properties:
                     samples: { type: integer, minimum: 1, default: 100 }
                     sampling_method:
                       type: string
-                      enum: [regular, conserved_charge]
+                      enum: [regular, conserved_charge, conserved_baryon]
                       default: regular
+                    chemical_potentials:
+                      type: string
+                      description: >-
+                        How the sampler obtains muB/muS/muQ per cell. from_file uses the
+                        surface columns as written, which is only correct if the hydro EoS
+                        IS this particle list; match_densities and strangeness_neutral
+                        instead re-solve the sampler's own HRG for the potentials that
+                        reproduce the surface's conserved-charge densities
+                      enum: [from_file, match_densities, strangeness_neutral]
+                      default: from_file
+                    charge_to_baryon_ratio:
+                      type: number
+                      description: >-
+                        Q/B of the colliding nuclei, used only by
+                        chemical_potentials=strangeness_neutral (Au 0.394, Pb 0.394, Cu 0.457)
+                      default: 0.4
+                    conservation_target:
+                      type: string
+                      description: >-
+                        Which charge the conserved_* sampling methods hold fixed: the
+                        surface's own Cooper-Frye integral, or the B/S/Q in the surface
+                        file header (the initial-state charge, part of which never crosses
+                        the freeze-out surface)
+                      enum: [surface, header]
+                      default: surface
                     delta_f_shear: { type: boolean, default: false }
                     delta_f_diffusion: { type: boolean, default: false }
                     delta_f_bulk: { type: boolean, default: false }
+                    delta_f_bulk_form: { type: string, enum: [grad, ce], description: "bulk delta-f form: grad (14-moment, sampler default) or ce (Chapman-Enskog); omitted = grad" }
                     normalize_deltaf: { type: boolean, default: false }
                     seed:
                       anyOf: [{ type: string }, { type: integer }]
@@ -1394,6 +1455,27 @@ properties:
                     tables_path: { type: string, default: default }
                     position_smearing: { type: number, default: 0.001 }
                     eos_column: { type: boolean, default: true, description: "Read EoS type flag (col 44) from freeze-out surface file; set false for old files without this column." }
+                    # ---- hadron-gas model (EoS consistency) ----
+                    # The hydro EoS is a QvdW-HRG; an ideal-HRG sampler over-produces baryons.
+                    # bsq_constraints requires qvdw_match_tmu - the sampler throws otherwise.
+                    hrg_model:
+                      type: string
+                      enum: [ideal, qvdw]
+                      default: ideal
+                      description: "Hadron gas: 'ideal' (Fermi/Bose) or 'qvdw' (quantum van der Waals, baryon-baryon and antibaryon-antibaryon; mesons get a repulsive excluded volume vdw_bM, ideal if vdw_bM = 0)."
+                    vdw_a: { type: number, default: 0.329, description: "QvdW attraction [GeV fm^3]." }
+                    vdw_b: { type: number, default: 3.42, description: "QvdW eigenvolume [fm^3]." }
+                    vdw_bM: { type: number, default: 0.0, description: "Meson excluded volume [fm^3], purely repulsive (a_M = 0). The EoS (arXiv:2601.07987) uses b_M = 0.1. 0 = ideal mesons." }
+                    qvdw_match_tmu:
+                      type: boolean
+                      default: false
+                      description: "Re-solve (T, muB) per surface cell so the QvdW gas reproduces that cell's own (e, n_B)."
+                    bsq_constraints:
+                      type: boolean
+                      default: false
+                      description: "Impose n_S = 0 and n_Q/n_B = charge_to_baryon per cell. Requires qvdw_match_tmu."
+                    charge_to_baryon: { type: number, default: 0.4, description: "Q/B ratio held by bsq_constraints (QvdW path; distinct from charge_to_baryon_ratio)." }
+                    qvdw_table_cache: { type: string, default: "", description: "Directory for the cached QvdW (T,muB) table. The filename encodes every input the table depends on, so a stale cache cannot be reused. Empty = rebuild every run (minutes per event)." }
       
           # ---- analytical ----
           - if:
@@ -1495,6 +1577,9 @@ properties:
                       properties:
                         No_Collisions:         { type: boolean, default: false }
                         Force_Decays_At_End:   { type: boolean, default: false }
+                        NNbar_Treatment:       { type: string }
+                        Multi_Particle_Reactions: { type: array, items: { type: string } }
+                        Included_2to2:         { type: array, items: { type: string } }
                     Modi:
                       type: object
                       properties:

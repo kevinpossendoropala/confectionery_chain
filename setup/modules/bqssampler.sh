@@ -6,6 +6,21 @@ require_conda
 src="$WORKDIR/models/BQSSampler"
 [[ -d "$src" ]] || die "models/BQSSampler missing — run: git submodule update --init models/BQSSampler"
 
+# Apply local BQSSampler source patches kept in setup/patches/ (ship fixes
+# without committing the submodule). git-independent + idempotent (see ccake.sh).
+for patch_file in "$WORKDIR"/setup/patches/bqssampler-*.patch; do
+  [[ -e "$patch_file" ]] || continue
+  pname="$(basename "$patch_file")"
+  if patch -p1 -R --dry-run -f -d "$src" <"$patch_file" >/dev/null 2>&1; then
+    log "BQSSampler patch already applied: $pname"
+  elif patch -p1 --dry-run -f -d "$src" <"$patch_file" >/dev/null 2>&1; then
+    patch -p1 -d "$src" <"$patch_file" >/dev/null
+    log "applied BQSSampler patch: $pname"
+  else
+    warn "BQSSampler patch does not apply cleanly, skipping: $pname"
+  fi
+done
+
 if [[ ! -s "$src/tables/grad_coeffs.dat" ]]; then
   cat "$src"/tables/grad_coeffs.dat.part_* > "$src/tables/grad_coeffs.dat"
 fi

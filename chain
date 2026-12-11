@@ -20,7 +20,7 @@ source "$HERE/setup/common.sh"
 # Build order matters: deps of later modules come first.
 MODULES=(ampt trento iccing amptgenesis ccake bqssampler
          analytical_cooperfrye decays smash qvector_writter qvector_analysis
-         freestream sample_dijets)
+         freestream sample_dijets fragment_jets)
 
 declare -A MOD_PATH=(
   [ampt]=models/AMPT
@@ -36,6 +36,7 @@ declare -A MOD_PATH=(
   [qvector_analysis]=analysis/qvector_analysis
   [freestream]=models/freestream
   [sample_dijets]=utils/sample_dijets
+  [fragment_jets]=utils/fragment_jets
 )
 
 # Artifact proving the module is built. PREFIX: means relative to $CONDA_PREFIX.
@@ -53,10 +54,11 @@ declare -A MOD_EXE=(
   [qvector_analysis]=analysis/qvector_analysis/build
   [freestream]=wrapper/external_packages/freestream.py
   [sample_dijets]=utils/sample_dijets/sample_dijets
+  [fragment_jets]=utils/fragment_jets/fragment_jets
 )
 
 # Modules that are NOT git submodules (in-tree code): update does not apply.
-declare -A MOD_INTREE=( [analytical_cooperfrye]=1 [sample_dijets]=1 )
+declare -A MOD_INTREE=( [analytical_cooperfrye]=1 [sample_dijets]=1 [fragment_jets]=1 )
 
 DEPS=(hepmc3 pythia kokkos cabana)
 
@@ -229,7 +231,10 @@ cmd_doctor() {
     fi
   }
   echo "environment:"
+  echo "  active conda env: ${CONDA_DEFAULT_ENV:-<none>}  ($CONDA_PREFIX)"
   check "conda env active (CONDA_PREFIX)" test -n "${CONDA_PREFIX:-}"
+  check "conda env is not 'base' (build into the chain env)" test "${CONDA_DEFAULT_ENV:-}" != "base"
+  check "python is the env's python (not system)" bash -c '[[ "$(command -v python)" == "${CONDA_PREFIX}"/* ]]'
   check "g++" command -v g++
   check "gfortran" command -v gfortran
   check "cmake" command -v cmake

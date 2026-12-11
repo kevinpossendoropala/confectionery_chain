@@ -26,6 +26,7 @@ MODULE_EXE = {
     'smash': os.path.join(os.environ.get('CONDA_PREFIX', '/nonexistent'), 'bin', 'smash'),
     'qvector_writter': 'models/qvector_writter/build/qvector_writter.exe',
     'sample_dijets': 'utils/sample_dijets/sample_dijets',
+    'fragment_jets': 'utils/fragment_jets/fragment_jets',
 }
 
 

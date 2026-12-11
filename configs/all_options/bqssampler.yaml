@@ -38,7 +38,18 @@ input:
       force_temperature: false
       temperature: 0.15
       samples: 100
-      sampling_method: regular  # options: [regular, conserved_charge]
+      sampling_method: regular  # options: [regular, conserved_charge, conserved_baryon]
+          #   regular          : grand-canonical, no charge conserved
+          #   conserved_charge : B, S and Q all fixed per sample.
+          #   conserved_baryon : net baryon number fixed, S and Q sampled freely.
+          # Both conserved_* methods require the sampler's HRG to reproduce the charge
+          # the surface carries. If the hydro used a different EoS, set
+          # chemical_potentials: strangeness_neutral -- otherwise the free baryon draw
+          # overshoots the target, the difference is made up with unphysical
+          # antibaryons, and conserved_charge can fail to converge in the S=+1 loop.
+      chemical_potentials: from_file  # How the sampler obtains muB/muS/muQ per cell. from_file uses the surface columns as written, which is only correct if the hydro EoS IS this particle list; match_densities and strangeness_neutral instead re-solve the sampler's own HRG for the potentials that reproduce the surface's conserved-charge densities | options: [from_file, match_densities, strangeness_neutral]
+      charge_to_baryon_ratio: 0.4  # Q/B of the colliding nuclei, used only by chemical_potentials=strangeness_neutral (Au 0.394, Pb 0.394, Cu 0.457)
+      conservation_target: surface  # Which charge the conserved_* sampling methods hold fixed: the surface's own Cooper-Frye integral, or the B/S/Q in the surface file header (the initial-state charge, part of which never crosses the freeze-out surface) | options: [surface, header]
       delta_f_shear: false
       delta_f_diffusion: false
       delta_f_bulk: false

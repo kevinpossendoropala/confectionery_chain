@@ -1,0 +1,27 @@
+# fragment_jets configuration (INI). The chain writes this file itself when
+# input.hydrodynamics.jets_sampling.fragment.enabled is true; this example
+# documents every key.
+
+[input]
+# sample_dijets CSV of this event: one row per hard parton (flavour, mass, kinematics)
+dijets_csv = jets/dijets.csv
+# CCAKE end-of-run jet state, written whenever hydro.jets.type != disabled
+jet_final = ccake/jet_final.dat
+
+[pythia]
+# Base seed; sample k uses seed + k. 0 draws one from the hardware RNG and prints it.
+seed = 12345
+# Energy [GeV] of each beam-side colour partner that closes a non-singlet prong.
+remnant_energy = 1.0
+# SMASH particles.txt: species listed there are kept stable so SMASH decays them.
+# Leave empty to switch PYTHIA decays off entirely.
+stable_list = models/smash/input/particles.txt
+# Any number of raw PYTHIA settings, applied in numeric order, e.g.
+# extra_1 = HadronLevel:mStringMin = 1.0
+# extra_2 = StringZ:aLund = 0.68
+
+[output]
+hadrons_file = jets/jet_hadrons.dat
+# Independent fragmentations of the same quenched partons. For the SMASH merge
+# this must be at least the number of BQSSampler oversamples.
+n_samples = 1

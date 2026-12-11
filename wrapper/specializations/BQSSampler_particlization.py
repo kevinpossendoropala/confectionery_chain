@@ -71,12 +71,17 @@ class BQSSamplerParticlization(Particlization):
         cfg_file = self.create_temp_config(seed, event_id, tmpdir)
 
         # Copy executable to tmpdir and make it executable
-        exe_src = os.path.join(
+        # BQSSAMPLER_BIN pins a versioned binary so a rebuild of the working tree
+        # mid-campaign cannot silently change what a running campaign is sampling with
+        # (the QvdW code is uncommitted; the build/ copy tracks the tree).
+        exe_src = os.environ.get("BQSSAMPLER_BIN") or os.path.join(
             self.config['global']['basedir'],
             "models", "BQSSampler", "build", "particlizer"
         )
         print(f"BQSSampler executable: {exe_src}")
-        exe_tmp = os.path.join(tmpdir, os.path.basename(exe_src))
+        # copy under a FIXED name: the run command below is './particlizer', so a
+        # versioned BQSSAMPLER_BIN (e.g. particlizer_20260828_qvdw) must not change it
+        exe_tmp = os.path.join(tmpdir, "particlizer")
         shutil.copy(exe_src, exe_tmp)
         os.chmod(exe_tmp, 0o755)
 
@@ -158,6 +163,8 @@ class BQSSamplerParticlization(Particlization):
                 f.write(f"delta_f_diffusion {_bool(p.get('delta_f_diffusion', False))}\n")
                 f.write(f"delta_f_bulk {_bool(p.get('delta_f_bulk', False))}\n")
                 f.write(f"normalize_deltaf {_bool(p.get('normalize_deltaf', False))}\n")
+                if p.get('delta_f_bulk_form'):      # grad (14-moment, sampler default) | ce (Chapman-Enskog); written only when set
+                    f.write(f"delta_f_bulk_form {p['delta_f_bulk_form']}\n")
                 f.write(f"y_max {p['y_max']}\n")
                 f.write(f"seed {seed}\n")
                 f.write(f"input_file {p['input_file']}\n")
@@ -165,6 +172,32 @@ class BQSSamplerParticlization(Particlization):
                 f.write(f"tables_path {p['tables_path']}\n")
                 f.write(f"position_smearing {p.get('position_smearing', 0.001)}\n")
                 f.write(f"eos_column {_bool(p.get('eos_column', True))}\n")
+                f.write(f"chemical_potentials {p.get('chemical_potentials', 'from_file')}\n")
+                f.write(f"charge_to_baryon_ratio {p.get('charge_to_baryon_ratio', 0.4)}\n")
+                f.write(f"conservation_target {p.get('conservation_target', 'surface')}\n")
+                # ---- hadron-gas model ----
+                # Only emitted when the scenario asks for a non-ideal gas, so existing
+                # scenarios produce a byte-identical config and cannot silently change.
+                hrg = p.get('hrg_model', 'ideal')
+                if hrg != 'ideal':
+                    f.write(f"hrg_model {hrg}\n")
+                    f.write(f"vdw_a {p.get('vdw_a', 0.329)}\n")
+                    f.write(f"vdw_b {p.get('vdw_b', 3.42)}\n")
+                    # Meson excluded volume (repulsive only, a_M = 0), as in the merged QvdW-HRG +
+                    # EMD EoS (arXiv:2601.07987, Eqs. 3.2-3.3).  Emitted only when set, so existing
+                    # scenarios are unchanged; the sampler ignores the key until it implements it.
+                    if 'vdw_bM' in p:
+                        f.write(f"vdw_bM {p['vdw_bM']}\n")
+                    f.write(f"qvdw_match_tmu {_bool(p.get('qvdw_match_tmu', False))}\n")
+                    f.write(f"bsq_constraints {_bool(p.get('bsq_constraints', False))}\n")
+                    # the QvdW path reads 'charge_to_baryon'; the conserved-sampling path
+                    # reads 'charge_to_baryon_ratio' (written above). Different keys, same physics.
+                    f.write(f"charge_to_baryon {p.get('charge_to_baryon', 0.4)}\n")
+                    # The (T,muB) tabulation costs minutes per event; cache it so a
+                    # campaign pays for it once. The cache name encodes every dependency.
+                    cache = p.get('qvdw_table_cache', '')
+                    if cache:
+                        f.write(f"qvdw_table_cache {cache}\n")
 
         # Write to tmpdir (used by the run) and also save a copy to output/configs
         _write_cfg(run_cfg_file)

@@ -9,6 +9,71 @@ from stages.hydrodynamics import Hydrodynamics
 from utils.db import insert_hydro
 import yaml
 
+
+def _viscous(hydro_cfg):
+    return ((hydro_cfg.get('hydro') or {}).get('viscous_parameters') or {})
+
+
+def _section(cfg, key):
+    """cfg[key], created as {} if missing or null (a bare `key:` in YAML)."""
+    if cfg.get(key) is None:
+        cfg[key] = {}
+    return cfg[key]
+
+
+def reject_freestream_incompatible(hydro_cfg):
+    """Refuse CCAKE options that cannot be fed from the freestreaming fs.dat.
+
+    fs.dat supplies e, u^mu, the shear pi^{mu nu} and the bulk Pi itself (= 0, free
+    streaming is conformal) in the 17-column ccake format. So:
+      - input_initial_diffusion makes read_ccake expect 12 more columns (q_B, q_S,
+        q_Q) that fs.dat does not have: it would read garbage diffusion currents.
+      - bulk_from_trace makes CCAKE read the bulk column as the trace of T^{mu nu}
+        and set Pi = trace - p, i.e. Pi = -p from fs.dat's Pi = 0.
+    """
+    visc = _viscous(hydro_cfg)
+    bad = []
+    if (visc.get('diffusion') or {}).get('input_initial_diffusion', False):
+        bad.append("hydro.viscous_parameters.diffusion.input_initial_diffusion: true "
+                   "(fs.dat carries no diffusion currents)")
+    if (visc.get('bulk') or {}).get('bulk_from_trace', False):
+        bad.append("hydro.viscous_parameters.bulk.bulk_from_trace: true "
+                   "(fs.dat carries the bulk pressure Pi itself, not a T^{mu nu} trace)")
+    if bad:
+        raise ValueError("freestreaming -> CCAKE does not support:\n  - "
+                         + "\n  - ".join(bad) + "\nSet them to false.")
+
+
+def apply_freestream_ic_overrides(hydro_cfg):
+    """Make CCAKE read fs.dat the way the freestreaming stage wrote it."""
+    reject_freestream_incompatible(hydro_cfg)
+
+    # fs.dat always stores the Landau-matched ENERGY density
+    # (GeV/fm^3) in column 4 -- freestream interprets the TRENTo
+    # profile as tau*T^{tau tau} and returns e, never entropy.
+    # The direct TRENTo -> CCAKE path instead reads that same
+    # TRENTo output as entropy, so a config carried over from
+    # there would silently misread the free-streamed energy
+    # density. Override rather than trust the YAML.
+    ic_cfg = _section(hydro_cfg, 'initial_conditions')
+    if ic_cfg.get('input_as_entropy', False):
+        warnings.warn(
+            "input_as_entropy is true, but the freestreaming output "
+            "(fs.dat) is an energy density. Forcing input_as_entropy "
+            "to false."
+        )
+    ic_cfg['input_as_entropy'] = False
+
+    # CCAKE zeroes the whole shear tensor unless this is set, which would
+    # throw away the free-streaming pi^{mu nu}. The schema default is false,
+    # so this fires for any config that does not set it explicitly.
+    shear = _section(_section(_section(hydro_cfg, 'hydro'), 'viscous_parameters'), 'shear')
+    if not shear.get('input_initial_shear', False):
+        print("Freestreaming: setting input_initial_shear = true so CCAKE starts "
+              "from the free-streamed shear tensor.")
+    shear['input_initial_shear'] = True
+
+
 class CCAKEHydro(Hydrodynamics):
 
     def validate(self, event_id):
@@ -43,6 +108,7 @@ class CCAKEHydro(Hydrodynamics):
                         os.path.join(self.config['global']['output'], f"event_{event_id}", 'freestream', 'fs.dat')
 
                     self.config['input']['hydrodynamics']['initial_conditions']['type'] = 'ccake'
+                    apply_freestream_ic_overrides(self.config['input']['hydrodynamics'])
                 else:
                     #file is the default output of trento
                     self.config['input']['hydrodynamics']['initial_conditions']['file'] = \
@@ -110,6 +176,27 @@ class CCAKEHydro(Hydrodynamics):
             if not os.path.isfile(sampler):
                 raise FileNotFoundError(
                     f"sample_dijets binary not found at {sampler} — build it with: ./chain rebuild sample_dijets")
+            fragment = jets_sampling.get('fragment', {}) or {}
+            if fragment.get('enabled', False):
+                fragmenter = os.path.join(self.config['global']['basedir'], 'utils', 'fragment_jets', 'fragment_jets')
+                if not os.path.isfile(fragmenter):
+                    raise FileNotFoundError(
+                        f"fragment_jets binary not found at {fragmenter} — build it with: ./chain rebuild fragment_jets")
+                if fragment.get('merge_into_smash', False):
+                    particlization = self.config['input'].get('particlization', {}) or {}
+                    afterburner = self.config['input'].get('afterburner', {}) or {}
+                    if (str(particlization.get('type')).lower() != 'bqssampler'
+                            or str(afterburner.get('type')).lower() != 'smash'):
+                        raise ValueError(
+                            "jets_sampling.fragment.merge_into_smash appends the jet hadrons to the "
+                            "BQSSampler particle list read by SMASH, so it needs particlization type "
+                            "'BQSSampler' and afterburner type 'smash'.")
+                    samples = (particlization.get('parameters', {}) or {}).get('samples', 1)
+                    if fragment.get('n_samples') is not None and fragment['n_samples'] < samples:
+                        raise ValueError(
+                            f"jets_sampling.fragment.n_samples ({fragment['n_samples']}) must be at least "
+                            f"the number of BQSSampler samples ({samples}): each SMASH event gets its "
+                            "own fragmentation.")
 
         print("Base validation for CCAKE completed.")
 
@@ -169,6 +256,45 @@ class CCAKEHydro(Hydrodynamics):
         jets_cfg['input_mode'] = 'file'
         jets_cfg['input_file'] = jets_file
         jets_cfg['auto_partner'] = False
+
+    def fragment_jets(self, event_id):
+        """Hadronize this event's quenched jet partons with PYTHIA8.
+
+        Runs utils/fragment_jets on the sampler CSV (jets/dijets.csv) and CCAKE's
+        end-of-run jet state (ccake/jet_final.dat) and writes jets/jet_hadrons.dat.
+        No-op unless jets_sampling.enabled and jets_sampling.fragment.enabled.
+        """
+        from utils.jet_utils import write_fragment_jets_config
+
+        jets_sampling = self.config['input']['hydrodynamics'].get('jets_sampling', {}) or {}
+        fragment = jets_sampling.get('fragment', {}) or {}
+        if not (jets_sampling.get('enabled', False) and fragment.get('enabled', False)):
+            return
+
+        basedir = self.config['global']['basedir']
+        event_dir = os.path.join(self.config['global']['output'], f"event_{event_id}")
+        jets_dir = os.path.join(event_dir, 'jets')
+        n_samples = fragment.get('n_samples')
+        if n_samples is None:
+            # one independent fragmentation per SMASH event when merging, else one
+            n_samples = (self.config['input']['particlization']['parameters']['samples']
+                         if fragment.get('merge_into_smash', False) else 1)
+        stable_list = (os.path.join(basedir, 'models', 'smash', 'input', 'particles.txt')
+                       if fragment.get('stable_list', 'smash') == 'smash' else '')
+        conf_path = write_fragment_jets_config(
+            os.path.join(event_dir, 'configs', 'fragment_jets.conf'),
+            dijets_csv=os.path.join(jets_dir, 'dijets.csv'),
+            jet_final=os.path.join(event_dir, 'ccake', 'jet_final.dat'),
+            hadrons_file=os.path.join(jets_dir, 'jet_hadrons.dat'),
+            n_samples=n_samples,
+            seed=fragment.get('seed', 0),
+            remnant_energy=fragment.get('remnant_energy', 1.0),
+            stable_list=stable_list,
+            pythia_extra=fragment.get('pythia_extra', []) or [],
+        )
+        fragmenter = os.path.join(basedir, 'utils', 'fragment_jets', 'fragment_jets')
+        print(f"Fragmenting the quenched jet partons of event {event_id} ({n_samples} sample(s))")
+        subprocess.run([fragmenter, conf_path], cwd=jets_dir, check=True)
 
 
 
@@ -266,7 +392,6 @@ class CCAKEHydro(Hydrodynamics):
                    'enable_strangeness':  source.get('enable_strangeness', False),
                    'propagate':           source.get('propagate', False),
                    'loss_coefficient':    source.get('loss_coefficient', 0.0),
-                   'entropy_ref':         source.get('entropy_ref', 1.0),
                    'deposit_steps':       source.get('deposit_steps', 1),
                 },
 
@@ -378,6 +503,9 @@ class CCAKEHydro(Hydrodynamics):
                 os.path.join(self.config['global']['output'], f'event_{event_id}', 'configs', 'ccake.yaml'), 
                 output_dir], check=True)
 
+        # hadronize the quenched jet partons (no-op unless jets_sampling.fragment.enabled)
+        self.fragment_jets(event_id)
+
         # persist the freeze-out surface to the top-level output dir so it
         # survives end-of-run cleanup. Controlled by the per-stage
         # 'keep_result' flag.
@@ -388,6 +516,14 @@ class CCAKEHydro(Hydrodynamics):
                 dest = os.path.join(self.config['global']['output'], f"freeze_out_{event_id}.dat")
                 shutil.copy2(freeze_out_src, dest)
                 print(f"Persisted freeze-out surface to {dest}")
+            # jet runs: the partons' final state and their fragmentation hadrons
+            event_dir = os.path.join(self.config['global']['output'], f"event_{event_id}")
+            for src, name in ((os.path.join(output_dir, 'jet_final.dat'), f"jet_final_{event_id}.dat"),
+                              (os.path.join(event_dir, 'jets', 'jet_hadrons.dat'), f"jet_hadrons_{event_id}.dat")):
+                if os.path.exists(src):
+                    dest = os.path.join(self.config['global']['output'], name)
+                    shutil.copy2(src, dest)
+                    print(f"Persisted {os.path.basename(src)} to {dest}")
 
         #insert into db
         insert_hydro(self.db_connection,

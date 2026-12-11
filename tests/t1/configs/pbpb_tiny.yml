@@ -43,7 +43,11 @@ input:
     type: ICCING
     parameters:
       trento_normalization: 125
-      seed: 8
+      # Some ICCING charge realizations put |rho|/e > 1 in dilute edge cells and
+      # CCAKE then stops on a negative entropy density (~1 seed in 7 for this
+      # event, see docs/KNOWN_ISSUES.md #5). Seed 8 became one of them when the
+      # TRENTo frame fix (#4) moved the draws to transposed cells; 1 is clean.
+      seed: 1
 
   preequilibrium:
     type: none

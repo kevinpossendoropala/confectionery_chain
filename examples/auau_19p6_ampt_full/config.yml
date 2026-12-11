@@ -123,6 +123,10 @@ input:
     type: smash
     parameters:
       decays_only: true
+      keep_result: true   # persist SMASH_HepMC_particles.root to the top-level output dir
+      Output:
+        Particles:
+          Format: ["Oscar2013", "HepMC_treeroot"]  # Oscar2013 = plain-text output
 
   analysis:
     type: qvector_writter

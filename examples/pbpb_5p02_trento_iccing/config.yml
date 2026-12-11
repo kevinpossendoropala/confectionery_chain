@@ -32,8 +32,8 @@ input:
     parameters:
       ion_A: {species: Pb}
       ion_B: {species: Pb}
-      nucleon-width: 0.5
-      constit-width: 0.5
+      nucleon-width: 0.3      # fm, as in the CCAKE v1 paper (arXiv:2405.09648)
+      constit-width: 0.3
       normalization: 1.0      # ICCING requires TRENTo normalization = 1.0
       centrality-min: 0.0
       centrality-max: 5.0

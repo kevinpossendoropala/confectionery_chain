@@ -1,0 +1,8 @@
+# fragment_jets: hand-written golden input for the merge test
+# n_samples = 2
+# seed = 7
+# sample dijet_id parton_idx pdg E px py pz m t x y z system_type from_remnant
+0 0 0 211 10.0 6.0 7.0 4.0 0.13957 5.0 1.0 2.0 0.5 0 0
+0 0 1 2212 3.0 0.5 0.5 2.7 0.938272 5.0 -1.0 -2.0 -0.5 1 1
+1 0 0 3122 20.0 12.0 15.0 5.0 1.115683 5.0 1.0 2.0 0.5 0 0
+1 0 0 9999999 1.0 0.1 0.1 0.1 0.5 5.0 1.0 2.0 0.5 0 0

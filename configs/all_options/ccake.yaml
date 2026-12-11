@@ -122,7 +122,6 @@ input:
         enable_strangeness: false  # Enable strangeness source term.
         propagate: false  # If true, sources propagate and deplete like jets.
         loss_coefficient: 0.0  # Energy-loss coefficient for propagating sources.
-        entropy_ref: 1.0  # Reference entropy for source deposition.
         deposit_steps: 1  # Number of timesteps over which a source deposits.
       jets:
         type: disabled  # Jet treatment; 'BBMG' initializes and propagates BBMG jets (any non-'disabled' value works). To feed the jet energy loss back into the fluid, also set hydro.source.type=jet and hydro.source.model=BBMG. | options: [BBMG, disabled]

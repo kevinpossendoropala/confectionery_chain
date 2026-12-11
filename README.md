@@ -142,6 +142,26 @@ See [utils/sample_dijets/README.md](utils/sample_dijets/README.md) for the
 physics and file formats involved, and
 `tests/t1/configs/jets_tiny.yml` for a complete working example.
 
+To hadronize the quenched partons after CCAKE, add a `fragment` block. CCAKE
+writes every parton's final state to `ccake/jet_final.dat`, `utils/fragment_jets`
+fragments them with PYTHIA 8 into `jets/jet_hadrons.dat`, and with
+`merge_into_smash: true` the SMASH stage runs on the BQSSampler list plus one
+independent fragmentation per oversample (`BQSSampler/particle_list_with_jets.dat`):
+
+```yaml
+input:
+  hydrodynamics:
+    jets_sampling:
+      enabled: true
+      fragment:
+        enabled: true
+        merge_into_smash: true
+```
+
+See [utils/fragment_jets/README.md](utils/fragment_jets/README.md) for the colour
+treatment, hadron attribution, formation points, and output columns. Build the
+tool with `./chain rebuild fragment_jets`.
+
 ## Repository layout
 
 ```
