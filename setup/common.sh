@@ -11,7 +11,27 @@ warn() { printf '\033[1;33m[chain] WARNING:\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31m[chain] ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
 require_conda() {
-  [[ -n "${CONDA_PREFIX:-}" ]] || die "no active conda environment; activate the chain env first (see README)"
+  [[ -n "${CONDA_PREFIX:-}" ]] || die "no active conda environment — create and activate the chain env first:
+      conda env create -f environment.yaml && conda activate ctop"
+  if [[ "${CONDA_DEFAULT_ENV:-}" == "base" ]]; then
+    die "the 'base' conda env is active (CONDA_PREFIX=$CONDA_PREFIX).
+      The chain must build into its OWN env, not base — otherwise it uses base's python/compilers.
+      Run:  conda env create -f environment.yaml && conda activate ctop   (then re-run)"
+  fi
+  # Env can be "active" (CONDA_PREFIX set) yet PATH still resolve python/gcc to a
+  # system location — e.g. an Lmod 'module load' or a PATH entry sourced after
+  # conda init. Catch that here so the build doesn't silently use the wrong tools.
+  local _py _gxx
+  _py="$(command -v python || true)"
+  if [[ "$_py" != "$CONDA_PREFIX"/* ]]; then
+    die "conda env '${CONDA_DEFAULT_ENV:-?}' is active but 'python' resolves to:
+        ${_py:-<none>}
+      which is OUTSIDE \$CONDA_PREFIX ($CONDA_PREFIX). Your PATH is shadowing the env
+      (often a 'module load' ahead of conda, or conda init not sourced last).
+      Fix so 'which python' is \$CONDA_PREFIX/bin/python — e.g.:  module purge; conda activate ${CONDA_DEFAULT_ENV:-ctop}"
+  fi
+  _gxx="$(command -v g++ || true)"
+  [[ "$_gxx" == "$CONDA_PREFIX"/* ]] || warn "g++ resolves to ${_gxx:-<none>} (outside the env); builds may use a system compiler. Prefer the env's compiler (module purge; reactivate)."
   export PREFIX="$CONDA_PREFIX"
   # Build-time locations expected by the modules (same values `setup/env.sh`
   # persists into the conda env itself).
