@@ -58,6 +58,8 @@ input:
         sigma_r: 1.0    # transverse smearing (fm), AMPTGenesis standard
         sigma_eta: 1.0  # longitudinal smearing
         K: 1.44         # 19.6 GeV normalization (calibrated to dNch/deta); K~1.0 under-energizes the IC
+        milne_momentum: parton   # the convention K = 1.44 was calibrated in (AMPTGenesis before 2026-07);
+                                 # AMPTGenesis now defaults to grid, which needs another K
 
   preequilibrium:
     type: none

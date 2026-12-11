@@ -55,6 +55,8 @@ input:
         sigma_r: 1.0
         sigma_eta: 1.0
         K: 1.44          # 19.6 GeV normalization (calibrated to dNch/deta)
+        milne_momentum: parton   # the convention K = 1.44 was calibrated in (AMPTGenesis before 2026-07);
+                                 # AMPTGenesis now defaults to grid, which needs another K
         backpropagate: false   # late partons handled by the source term below, not folded into the IC
 
   preequilibrium:

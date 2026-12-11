@@ -731,22 +731,41 @@ properties:
                           type: boolean
                           default: false
                           description: "If true, partons that form after tau0 are free-streamed backward onto the tau0 surface (energy-conserving); if false they are dropped."
+                        milne_momentum:
+                          type: string
+                          enum: [grid, parton]
+                          description: >-
+                            Where p^tau, p^eta are evaluated (hyperbolic only): 'grid' at each grid
+                            eta, which deposits K times the parton energy, or 'parton' at the
+                            parton's eta_s, the only behaviour before AMPTGenesis 2026-07, which
+                            deposits more (about 1.28 times as much in one O+O event). Unset:
+                            AMPTGenesis's default, 'grid'. A K calibrated under one is not valid
+                            under the other.
+                        eta_deposit_center:
+                          type: string
+                          enum: [eta_s, rapidity_charge, rapidity]
+                          description: "Where the kernel is centred in eta: the parton's eta_s; the charge currents at its rapidity Y; or everything at Y. Unset: AMPTGenesis's default, 'eta_s'."
                     sample_radius:
                       type: object
                       additionalProperties: false
                       properties:
                         xy:
                           type: number
-                          default: 2.0
-                          description: "Deposition scan radius in the transverse plane, in multiples of sigma_r."
+                          default: 1.0
+                          description: "Deposition scan radius in the transverse plane, in multiples of 2 sigma_r (the kernel support). Until AMPTGenesis 2026-12 it was in multiples of sigma_r, with default 2: the same radius."
                         eta:
                           type: number
-                          default: 2.0
-                          description: "Deposition scan radius in eta, in multiples of sigma_eta."
+                          default: 1.0
+                          description: "Deposition scan radius in eta, in multiples of 2 sigma_eta (the kernel support). Until AMPTGenesis 2026-12 it was in multiples of sigma_eta, with default 2: the same radius."
                     energy_density_cutoff:
                       type: number
-                      default: 0.15
-                      description: "Minimum energy density (GeV/fm^3) for a cell to be written to the IC. Defaults to the CCAKE energy_cutoff when omitted."
+                      description: "Minimum energy density (GeV/fm^3) for a cell to be written to the IC. Unset: the CCAKE energy_cutoff."
+                    test_particles:
+                      type: number
+                      description: "Divide the deposited energy and charges by this (input with test particles). Unset: AMPTGenesis's default, 1."
+                    debug_root:
+                      type: boolean
+                      description: "Write debug.root in the working directory. Unset: AMPTGenesis's default, false."
 
       preequilibrium:
         type: object

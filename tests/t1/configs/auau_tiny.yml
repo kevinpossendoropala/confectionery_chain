@@ -44,6 +44,8 @@ input:
         sigma_r: 1.0     # AMPTGenesis standard; <1.0 gives a spiky, under-smeared IC
         sigma_eta: 1.0
         K: 1.44          # 19.6 GeV normalization; K~1.0 under-energizes -> premature freeze-out
+        milne_momentum: parton   # the convention K = 1.44 was calibrated in (AMPTGenesis before 2026-07);
+                                 # AMPTGenesis now defaults to grid, which needs another K
 
   preequilibrium:
     type: none

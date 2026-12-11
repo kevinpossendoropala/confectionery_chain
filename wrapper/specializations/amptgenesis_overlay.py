@@ -89,7 +89,12 @@ class AmptGenesisOverlay(Overlay):
             f.write(f"sigma_eta = {smearing['sigma_eta']}\n")
             f.write(f"K = {smearing['K']}\n")
             f.write(f"tau0 = {self.config['global']['tau_hydro']}\n")
-            f.write(f"backpropagate = {str(smearing.get('backpropagate', False)).lower()}\n\n")
+            f.write(f"backpropagate = {str(smearing.get('backpropagate', False)).lower()}\n")
+            # unset: AMPTGenesis's own default
+            for key in ('milne_momentum', 'eta_deposit_center'):
+                if smearing.get(key) is not None:
+                    f.write(f"{key} = {smearing[key]}\n")
+            f.write("\n")
 
             # The remaining sections were previously omitted, so AMPTGenesis fell
             # back to its internal defaults. Emit them explicitly and wire the
@@ -106,14 +111,17 @@ class AmptGenesisOverlay(Overlay):
             # diffusion current; otherwise omit them.
             output_diffusion = diffusion.get('input_initial_diffusion', False)
             # match AMPTGenesis's write-cutoff to CCAKE's particle deletion cutoff
-            e_cutoff = params.get('energy_density_cutoff',
-                                  hydro_params.get('energy_cutoff', 0.15))
+            e_cutoff = params.get('energy_density_cutoff')
+            if e_cutoff is None:
+                e_cutoff = hydro_params.get('energy_cutoff', 0.15)
             sample_radius = params.get('sample_radius', {}) or {}
 
             # Section [sample_radius]
+            # in multiples of 2 sigma (the kernel support) since AMPTGenesis 2026-12; 1 is
+            # the radius the chain used before (2 sigma)
             f.write("[sample_radius]\n")
-            f.write(f"xy = {sample_radius.get('xy', 2.0)}\n")
-            f.write(f"eta = {sample_radius.get('eta', 2.0)}\n\n")
+            f.write(f"xy = {sample_radius.get('xy', 1.0)}\n")
+            f.write(f"eta = {sample_radius.get('eta', 1.0)}\n\n")
 
             # Section [coordinates]
             f.write("[coordinates]\n")
@@ -121,12 +129,17 @@ class AmptGenesisOverlay(Overlay):
 
             # Section [input]
             f.write("[input]\n")
-            f.write("format = ampt\n\n")
+            f.write("format = ampt\n")
+            if params.get('test_particles') is not None:
+                f.write(f"test_particles = {params['test_particles']}\n")
+            f.write("\n")
 
             # Section [output]
             f.write("[output]\n")
             f.write(f"output_diffusion = {str(output_diffusion).lower()}\n")
             f.write(f"energy_density_cutoff = {e_cutoff}\n")
+            if params.get('debug_root') is not None:
+                f.write(f"debug_root = {str(params['debug_root']).lower()}\n")
 
         print(f"AMPTGenesis config file created at {config_file_path}")
         return config_file_path
