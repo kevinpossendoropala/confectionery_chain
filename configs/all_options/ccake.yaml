@@ -27,18 +27,46 @@ input:
   hydrodynamics:
     type: CCAKE
     initial_conditions:
-      type: default  # Type of initial conditions to be used (ccake, iccing). | options: [ccake, ICCING, default]
+      type: default  # Type of initial conditions to be used (ccake, ICCING, freezein). 'default': chosen by the chain from the stages before. | options: [ccake, ICCING, freezein, default]
       file: default  # Path to the initial conditions file.
       dimension: 2  # Spatial dimension of the simulation. | options: [1, 2, 3]
       input_as_entropy: false  # Interpret input as entropy density if true.
       coordinate_system: hyperbolic  # Coordinate system used in the simulation. | options: [cartesian, hyperbolic]
+      # Freeze-in initial condition (type: freezein). Unset keys take CCAKE's defaults.
+      # freezein:
+        # input_file: ""  # Freeze-in input file. | [no schema default: the module's default applies]
+        # max_iter: 0  # Maximum iterations of the Landau matching. | [no schema default: the module's default applies]
+        # tol: 0  # Tolerance of the Landau matching. | [no schema default: the module's default applies]
+        # baryon_landau: false  # Landau-match the baryon current as well. | [no schema default: the module's default applies]
+      # Adaptive WVT glass made by CCAKE from the gridded initial condition before the energy cutoff (Diehl et al., PASA 32 (2015) e048). Unset keys take CCAKE's defaults.
+      # wvt:
+        # enabled: false  # Resample the initial condition onto a WVT glass. CCAKE default: false. | [no schema default: the module's default applies]
+        # number_of_particles: 0  # Particles placed, before particles at zero density are dropped. CCAKE default: 4000. | [no schema default: the module's default applies]
+        # iterations: 0  # Relaxation iterations. CCAKE default: 100. | [no schema default: the module's default applies]
+        # tolerance: 0  # Stop once the largest step over h is below this (0: run every iteration). CCAKE default: 0. | [no schema default: the module's default applies]
+        # eta_smooth: 0  # h_i = eta_smooth (m / rho_i)^(1/D) in the relaxation. CCAKE default: 1.0. | [no schema default: the module's default applies]
+        # eta_stretch: 0  # 3D relaxation frame z = eta_stretch * eta (unset: from the kernel's smoothing lengths). | [no schema default: the module's default applies]
+        # seed: 0  # Seed of the initial placement. CCAKE default: 0. | [no schema default: the module's default applies]
+        # mu0: 0  # Initial relaxation gain, annealed to 0. CCAKE default: 0.1. | [no schema default: the module's default applies]
+        # softening_fraction: 0  # Force softening, in units of h_ij. CCAKE default: 0.1. | [no schema default: the module's default applies]
+        # max_move: 0  # Largest step per iteration, in units of h_i. CCAKE default: 0.5. | [no schema default: the module's default applies]
+        # output_file: ""  # Also write the glass to this file. | [no schema default: the module's default applies]
     parameters:
       keep_result: false  # If true, persist the freeze-out surface (freeze_out.dat) to the top-level output dir so it survives end-of-run cleanup.
       dt: 0.05  # Time step of the simulation in fm/c.
       h_T: 0.3  # Smoothing parameter in the transverse direction (in fm).
       h_eta: 0.5  # Smoothing parameter in the longitudinal direction.
       rk_order: 2  # Order of the Runge-Kutta integrator.
-      kernel_type: cubic_spline  # Kernel type for smoothing. | options: [cubic_spline]
+      kernel_type: cubic_spline  # SPH kernel. | options: [cubic_spline, quintic_spline, wendland_c2, wendland_c4, wendland_c6]
+      # kernel_correction: none  # Zeroth-order Shepard normalization of the densities. CCAKE default: none. | options: [none, shepard] | [no schema default: the module's default applies]
+      # smoothing_length_mode: constant  # constant: every particle uses h_T (and h_eta); adaptive: h_i = eta_h (nu_i/sigma_i)^(1/D). CCAKE default: constant. | options: [constant, adaptive] | [no schema default: the module's default applies]
+      # neighbor_backend: verlet  # Neighbour search with adaptive h: one cutoff from the largest h (verlet) or each particle's own (per_particle). CCAKE default: verlet. | options: [verlet, per_particle] | [no schema default: the module's default applies]
+      # variable_h_conservation: symmetric  # Adaptive h: symmetrized kernel gradients, or grad-h terms (Omega). CCAKE default: symmetric. | options: [symmetric, gradh] | [no schema default: the module's default applies]
+      # eta_h: 0  # Adaptive h: transverse smoothing scale. CCAKE default: 1.3. | [no schema default: the module's default applies]
+      # eta_h_eta: 0  # Adaptive h: longitudinal smoothing scale (0: h_eta stays fixed). CCAKE default: 0. | [no schema default: the module's default applies]
+      # h_min: 0  # Adaptive h: floor on h (0: 0.1 h_T). | [no schema default: the module's default applies]
+      # h_max: 0  # Adaptive h: ceiling on h (0: 10 h_T). | [no schema default: the module's default applies]
+      # n_neigh_target: 0  # Target neighbour count (diagnostic). CCAKE default: 20. | [no schema default: the module's default applies]
       factorized_kernel: false  # Use the factorized 3D SPH kernel W_2D(r_perp,h_T)*W_1D(deta,h_eta). Recommended for (3+1)D runs.
       energy_cutoff: 0.15  # Energy threshold (GeV/fm³) below which particles are deleted.
       max_tau: 30.0  # Maximum simulation time in fm/c.
@@ -61,7 +89,7 @@ input:
       gap_match_tolerance: 0.05  # Matching tolerance between the base and gap EoS tables.
     particlization:
       enabled: true  # Enable or disable particlization output.
-      type: fixed_T  # Type of particlization. | options: [fixed_T]
+      # criterion: energy  # Freeze-out criterion; only 'energy' (e = e(T, mu = 0)) remains in CCAKE. | options: [energy] | [no schema default: the module's default applies]
       T: 150.0  # Particlization temperature (in MeV).
     hydro:
       baryon_charge_enabled: false  # Enable baryon charge evolution.
@@ -69,9 +97,12 @@ input:
       electric_charge_enabled: false  # Enable electric charge evolution.
       viscous_parameters:
         shear:
-          mode: constant  # Shear viscosity mode. | options: [constant, disabled]
+          mode: constant  # Shear viscosity mode. | options: [disabled, default, JakiParam, constant, LinearMus, piecewise_muB, interpolate]
+          # eta_0: 0  # piecewise_muB: eta/s at muB = 0 GeV. | [no schema default: the module's default applies]
+          # eta_2: 0  # piecewise_muB: eta/s at muB = 0.2 GeV. | [no schema default: the module's default applies]
+          # eta_4: 0  # piecewise_muB: eta/s at muB = 0.4 GeV. | [no schema default: the module's default applies]
           constant_eta_over_s: 0.12  # Constant shear viscosity value.
-          relaxation_mode: default  # Shear relaxation coefficient mode. | options: [default, gubser]
+          relaxation_mode: default  # Shear relaxation coefficient mode (case-sensitive). | options: [default, minVal, Gubser]
           input_initial_shear: false  # Whether to read an initial shear tensor from input.
           use_vorticity: false  # Enable vorticity correction in shear evolution.
           delta_pipi_mode: default  # Delta Pi-Pi coupling mode. | options: [default]
@@ -80,23 +111,37 @@ input:
           phi6_mode: disabled  # Phi6 mode. | options: [disabled]
           phi7_mode: disabled  # Phi7 mode. | options: [disabled]
         bulk:
-          mode: cs2_dependent  # Bulk viscosity mode. | options: [constant, cs2_dependent, disabled]
+          mode: cs2_dependent  # Bulk viscosity mode (CCAKE has no 'disabled': use constant with constant_zeta_over_s 0). | options: [default, constant, DNMR, interpolate, cs2_dependent]
           constant_zeta_over_s: 0.0  # Constant bulk viscosity value.
           cs2_dependent_zeta_A: 1.67552  # Zeta coefficient A.
           cs2_dependent_zeta_p: 2.0  # Zeta coefficient power term.
-          relaxation_mode: default  # Bulk relaxation coefficient mode. | options: [default]
+          relaxation_mode: default  # Bulk relaxation coefficient mode. | options: [default, DNMR]
+          # bulk_tau_pi_coeff: 0  # Prefactor of the default bulk relaxation time. | [no schema default: the module's default applies]
           modulate_with_tanh: false  # Use tanh modulation for bulk viscosity.
           bulk_from_trace: false  # Compute bulk pressure from trace of energy-momentum tensor.
-          critical_scaling_bulk: false  # Enable critical-point scaling of bulk viscosity.
+          # critical_scaling_enabled: false  # Critical-point scaling of the bulk viscosity. | [no schema default: the module's default applies]
+          # critical_scaling_local_xi0: false  # Use the EoS table's local xi_0 in the bulk critical scaling. | [no schema default: the module's default applies]
+          # critical_scaling_max: 0  # Cap on the bulk critical enhancement (<= 0: no cap). | [no schema default: the module's default applies]
           delta_PiPi_mode: israel-stewart  # Delta Pi-Pi mode. | options: [israel-stewart]
           lambda_Pipi_mode: default  # Lambda Pi-Pi mode. | options: [disabled, default]
           phi1_mode: disabled  # Phi1 mode. | options: [disabled]
           phi3_mode: disabled  # Phi3 mode. | options: [disabled]
         diffusion:
           input_initial_diffusion: false  # Whether to read an initial diffusion current from input.
-          mode: constant_over_T2  # Diffusion coefficient mode ('disabled' turns off baryon/charge diffusion). | options: [constant_over_T2, disabled]
+          mode: constant_over_T2  # Diffusion coefficient mode ('disabled' turns off baryon/charge diffusion). | options: [disabled, constant_over_T2, constant_nB_over_T, DNMR, kappaB_coth, holographic_table]
           constant_kappa_over_T2: [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]  # 3×3 constant diffusion tensor (kappa/T^2).
-          relaxation_mode: constant_over_T  # Relaxation mode for diffusion. | options: [constant_over_T]
+          relaxation_mode: constant_over_T  # Relaxation mode for diffusion. | options: [constant_over_T, cattaneo, cb_over_T, kappa_over_n, nernst_einstein]
+          # C_B: 0  # kappaB_coth: coefficient of kappa_B. | [no schema default: the module's default applies]
+          # b_q: 0  # kappa_over_n: tau_q = b_q kappa_BB / n_B. | [no schema default: the module's default applies]
+          # causality_floor: false  # Enforce tau_q >= D_B. | [no schema default: the module's default applies]
+          # tau_q_min_over_T: 0  # Lower clamp on tau_q T. | [no schema default: the module's default applies]
+          # tau_q_max_over_T: 0  # Upper clamp on tau_q T. | [no schema default: the module's default applies]
+          # wave_speed_sq: 0  # cattaneo: squared diffusion wave speed. | [no schema default: the module's default applies]
+          # holographic_scale: 0  # holographic_table: factor on kappa_B. | [no schema default: the module's default applies]
+          # sigmaB_table_path: ""  # holographic_table: path to the sigma_B(T, muB) table. | [no schema default: the module's default applies]
+          # critical_scaling_mode: gaussian_suppression  # Form of the critical scaling of diffusion. | options: [gaussian_suppression, xi_power] | [no schema default: the module's default applies]
+          # critical_scaling_kappa_power: 0  # xi_power: kappa ~ xi^power. | [no schema default: the module's default applies]
+          # critical_scaling_tauq_power: 0  # xi_power: tau_q ~ xi^power. | [no schema default: the module's default applies]
           critical_scaling: false  # Enable critical-point scaling of diffusion coefficients.
           # critical_point:
             # T: 0  # Critical-point temperature (MeV). | [no schema default: the module's default applies]
@@ -112,7 +157,7 @@ input:
             rq_max: 1.0  # Maximum allowed r_q (dimensionless).
       source:
         type: disabled  # Type of source term in hydrodynamics. | options: [ic, jet, disabled]
-        model: default  # Model used for source term. | options: [AMPT, JEWEL, SMASH, BBMG, toy_model, default]
+        model: default  # Model used for source term (type ic: AMPT, SMASH or MCGLB; type jet: BBMG). | options: [AMPT, SMASH, MCGLB, BBMG, default]
         smearing_radius: 0.5  # Transverse smearing radius for source term in fm.
         smearing_radius_eta: 0.5  # Longitudinal (eta) smearing radius for source term.
         file: disabled  # Path to the source term file.
@@ -121,8 +166,14 @@ input:
         enable_electric: false  # Enable electric charge source term.
         enable_strangeness: false  # Enable strangeness source term.
         propagate: false  # If true, sources propagate and deplete like jets.
-        loss_coefficient: 0.0  # Energy-loss coefficient for propagating sources.
+        loss_coefficient: 0.0  # propagate: constant loss rate, dE = loss_coefficient * dt (fm^-2).
         deposit_steps: 1  # Number of timesteps over which a source deposits.
+        # test_particles: 0  # Divide each deposit by this (SMASH test particles). | [no schema default: the module's default applies]
+        # kernel_renormalize: false  # Shepard-renormalize each deposit by the discrete kernel sum. | [no schema default: the module's default applies]
+        # min_coverage: 0  # kernel_renormalize: defer a deposit while its kernel coverage is below this. | [no schema default: the module's default applies]
+        # max_renormalization_factor: 0  # kernel_renormalize: cap on 1/coverage. | [no schema default: the module's default applies]
+        # deposit_at_rapidity: false  # Deposit each source at eta_s = its momentum rapidity. | [no schema default: the module's default applies]
+        # reheat_frozen_at_birth: false  # Particles below e_fo at tau0 may be reheated by a source deposit. | [no schema default: the module's default applies]
       jets:
         type: disabled  # Jet treatment; 'BBMG' initializes and propagates BBMG jets (any non-'disabled' value works). To feed the jet energy loss back into the fluid, also set hydro.source.type=jet and hydro.source.model=BBMG. | options: [BBMG, disabled]
         Energy_scaling: 0  # Value of 'a' in the BBMG model.

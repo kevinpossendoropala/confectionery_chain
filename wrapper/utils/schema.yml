@@ -790,9 +790,9 @@ properties:
             properties:
               type:
                 type: string
-                enum: [ccake, ICCING, default]
+                enum: [ccake, ICCING, freezein, default]
                 default: default
-                description: "Type of initial conditions to be used (ccake, iccing)."
+                description: "Type of initial conditions to be used (ccake, ICCING, freezein). 'default': chosen by the chain from the stages before."
               file:
                 type: string
                 default: default
@@ -811,6 +811,65 @@ properties:
                 enum: [cartesian, hyperbolic]
                 default: hyperbolic
                 description: "Coordinate system used in the simulation."
+              freezein:
+                type: object
+                additionalProperties: false
+                description: "Freeze-in initial condition (type: freezein). Unset keys take CCAKE's defaults."
+                properties:
+                  input_file:
+                    type: string
+                    description: "Freeze-in input file."
+                  max_iter:
+                    type: integer
+                    description: "Maximum iterations of the Landau matching."
+                  tol:
+                    type: number
+                    description: "Tolerance of the Landau matching."
+                  baryon_landau:
+                    type: boolean
+                    description: "Landau-match the baryon current as well."
+              wvt:
+                type: object
+                additionalProperties: false
+                description: >-
+                  Adaptive WVT glass made by CCAKE from the gridded initial condition before
+                  the energy cutoff (Diehl et al., PASA 32 (2015) e048). Unset keys take
+                  CCAKE's defaults.
+                properties:
+                  enabled:
+                    type: boolean
+                    description: "Resample the initial condition onto a WVT glass. CCAKE default: false."
+                  number_of_particles:
+                    type: integer
+                    description: "Particles placed, before particles at zero density are dropped. CCAKE default: 4000."
+                  iterations:
+                    type: integer
+                    description: "Relaxation iterations. CCAKE default: 100."
+                  tolerance:
+                    type: number
+                    description: "Stop once the largest step over h is below this (0: run every iteration). CCAKE default: 0."
+                  eta_smooth:
+                    type: number
+                    description: "h_i = eta_smooth (m / rho_i)^(1/D) in the relaxation. CCAKE default: 1.0."
+                  eta_stretch:
+                    type: number
+                    description: "3D relaxation frame z = eta_stretch * eta (unset: from the kernel's smoothing lengths)."
+                  seed:
+                    type: integer
+                    minimum: 0
+                    description: "Seed of the initial placement. CCAKE default: 0."
+                  mu0:
+                    type: number
+                    description: "Initial relaxation gain, annealed to 0. CCAKE default: 0.1."
+                  softening_fraction:
+                    type: number
+                    description: "Force softening, in units of h_ij. CCAKE default: 0.1."
+                  max_move:
+                    type: number
+                    description: "Largest step per iteration, in units of h_i. CCAKE default: 0.5."
+                  output_file:
+                    type: string
+                    description: "Also write the glass to this file."
           parameters:
             type: object
             required:
@@ -842,9 +901,40 @@ properties:
                 description: "Order of the Runge-Kutta integrator."
               kernel_type:
                 type: string
-                enum: [cubic_spline]
+                enum: [cubic_spline, quintic_spline, wendland_c2, wendland_c4, wendland_c6]
                 default: cubic_spline
-                description: "Kernel type for smoothing."
+                description: "SPH kernel."
+              kernel_correction:
+                type: string
+                enum: [none, shepard]
+                description: "Zeroth-order Shepard normalization of the densities. CCAKE default: none."
+              smoothing_length_mode:
+                type: string
+                enum: [constant, adaptive]
+                description: "constant: every particle uses h_T (and h_eta); adaptive: h_i = eta_h (nu_i/sigma_i)^(1/D). CCAKE default: constant."
+              neighbor_backend:
+                type: string
+                enum: [verlet, per_particle]
+                description: "Neighbour search with adaptive h: one cutoff from the largest h (verlet) or each particle's own (per_particle). CCAKE default: verlet."
+              variable_h_conservation:
+                type: string
+                enum: [symmetric, gradh]
+                description: "Adaptive h: symmetrized kernel gradients, or grad-h terms (Omega). CCAKE default: symmetric."
+              eta_h:
+                type: number
+                description: "Adaptive h: transverse smoothing scale. CCAKE default: 1.3."
+              eta_h_eta:
+                type: number
+                description: "Adaptive h: longitudinal smoothing scale (0: h_eta stays fixed). CCAKE default: 0."
+              h_min:
+                type: number
+                description: "Adaptive h: floor on h (0: 0.1 h_T)."
+              h_max:
+                type: number
+                description: "Adaptive h: ceiling on h (0: 10 h_T)."
+              n_neigh_target:
+                type: integer
+                description: "Target neighbour count (diagnostic). CCAKE default: 20."
               factorized_kernel:
                 type: boolean
                 default: false
@@ -937,11 +1027,10 @@ properties:
                 type: boolean
                 default: true
                 description: "Enable or disable particlization output."
-              type:
+              criterion:
                 type: string
-                enum: [fixed_T]
-                default: fixed_T
-                description: "Type of particlization."
+                enum: [energy]
+                description: "Freeze-out criterion; only 'energy' (e = e(T, mu = 0)) remains in CCAKE."
               T:
                 type: number
                 default: 150.0
@@ -970,18 +1059,27 @@ properties:
                     properties:
                       mode:
                         type: string
-                        enum: [constant, disabled]
+                        enum: [disabled, default, JakiParam, constant, LinearMus, piecewise_muB, interpolate]
                         default: constant
                         description: "Shear viscosity mode."
+                      eta_0:
+                        type: number
+                        description: "piecewise_muB: eta/s at muB = 0 GeV."
+                      eta_2:
+                        type: number
+                        description: "piecewise_muB: eta/s at muB = 0.2 GeV."
+                      eta_4:
+                        type: number
+                        description: "piecewise_muB: eta/s at muB = 0.4 GeV."
                       constant_eta_over_s:
                         type: number
                         default: 0.12
                         description: "Constant shear viscosity value."
                       relaxation_mode:
                         type: string
-                        enum: [default, gubser]
+                        enum: [default, minVal, Gubser]
                         default: default
-                        description: "Shear relaxation coefficient mode."
+                        description: "Shear relaxation coefficient mode (case-sensitive)."
                       input_initial_shear:
                         type: boolean
                         default: false
@@ -1021,9 +1119,9 @@ properties:
                     properties:
                       mode:
                         type: string
-                        enum: [constant, cs2_dependent, disabled]
+                        enum: [default, constant, DNMR, interpolate, cs2_dependent]
                         default: cs2_dependent
-                        description: "Bulk viscosity mode."
+                        description: "Bulk viscosity mode (CCAKE has no 'disabled': use constant with constant_zeta_over_s 0)."
                       constant_zeta_over_s:
                         type: number
                         default: 0.0
@@ -1038,9 +1136,12 @@ properties:
                         description: "Zeta coefficient power term."
                       relaxation_mode:
                         type: string
-                        enum: [default]
+                        enum: [default, DNMR]
                         default: default
                         description: "Bulk relaxation coefficient mode."
+                      bulk_tau_pi_coeff:
+                        type: number
+                        description: "Prefactor of the default bulk relaxation time."
                       modulate_with_tanh:
                         type: boolean
                         default: false
@@ -1049,10 +1150,15 @@ properties:
                         type: boolean
                         default: false
                         description: "Compute bulk pressure from trace of energy-momentum tensor."
-                      critical_scaling_bulk:
+                      critical_scaling_enabled:
                         type: boolean
-                        default: false
-                        description: "Enable critical-point scaling of bulk viscosity."
+                        description: "Critical-point scaling of the bulk viscosity."
+                      critical_scaling_local_xi0:
+                        type: boolean
+                        description: "Use the EoS table's local xi_0 in the bulk critical scaling."
+                      critical_scaling_max:
+                        type: number
+                        description: "Cap on the bulk critical enhancement (<= 0: no cap)."
                       delta_PiPi_mode:
                         type: string
                         enum: [israel-stewart]
@@ -1082,7 +1188,7 @@ properties:
                         description: "Whether to read an initial diffusion current from input."
                       mode:
                         type: string
-                        enum: [constant_over_T2, disabled]
+                        enum: [disabled, constant_over_T2, constant_nB_over_T, DNMR, kappaB_coth, holographic_table]
                         default: constant_over_T2
                         description: "Diffusion coefficient mode ('disabled' turns off baryon/charge diffusion)."
                       constant_kappa_over_T2:
@@ -1102,9 +1208,43 @@ properties:
                         description: "3×3 constant diffusion tensor (kappa/T^2)."
                       relaxation_mode:
                         type: string
-                        enum: [constant_over_T]
+                        enum: [constant_over_T, cattaneo, cb_over_T, kappa_over_n, nernst_einstein]
                         default: constant_over_T
                         description: "Relaxation mode for diffusion."
+                      C_B:
+                        type: number
+                        description: "kappaB_coth: coefficient of kappa_B."
+                      b_q:
+                        type: number
+                        description: "kappa_over_n: tau_q = b_q kappa_BB / n_B."
+                      causality_floor:
+                        type: boolean
+                        description: "Enforce tau_q >= D_B."
+                      tau_q_min_over_T:
+                        type: number
+                        description: "Lower clamp on tau_q T."
+                      tau_q_max_over_T:
+                        type: number
+                        description: "Upper clamp on tau_q T."
+                      wave_speed_sq:
+                        type: number
+                        description: "cattaneo: squared diffusion wave speed."
+                      holographic_scale:
+                        type: number
+                        description: "holographic_table: factor on kappa_B."
+                      sigmaB_table_path:
+                        type: string
+                        description: "holographic_table: path to the sigma_B(T, muB) table."
+                      critical_scaling_mode:
+                        type: string
+                        enum: [gaussian_suppression, xi_power]
+                        description: "Form of the critical scaling of diffusion."
+                      critical_scaling_kappa_power:
+                        type: number
+                        description: "xi_power: kappa ~ xi^power."
+                      critical_scaling_tauq_power:
+                        type: number
+                        description: "xi_power: tau_q ~ xi^power."
                       critical_scaling:
                         type: boolean
                         default: false
@@ -1161,9 +1301,9 @@ properties:
                     description: "Type of source term in hydrodynamics."
                   model:
                     type: string
-                    enum: [AMPT, JEWEL, SMASH, BBMG,toy_model, default]
+                    enum: [AMPT, SMASH, MCGLB, BBMG, default]
                     default: default
-                    description: "Model used for source term."
+                    description: "Model used for source term (type ic: AMPT, SMASH or MCGLB; type jet: BBMG)."
                   smearing_radius:
                     type: number
                     default: 0.5
@@ -1199,11 +1339,29 @@ properties:
                   loss_coefficient:
                     type: number
                     default: 0.0
-                    description: "Energy-loss coefficient for propagating sources."
+                    description: "propagate: constant loss rate, dE = loss_coefficient * dt (fm^-2)."
                   deposit_steps:
                     type: integer
                     default: 1
                     description: "Number of timesteps over which a source deposits."
+                  test_particles:
+                    type: number
+                    description: "Divide each deposit by this (SMASH test particles)."
+                  kernel_renormalize:
+                    type: boolean
+                    description: "Shepard-renormalize each deposit by the discrete kernel sum."
+                  min_coverage:
+                    type: number
+                    description: "kernel_renormalize: defer a deposit while its kernel coverage is below this."
+                  max_renormalization_factor:
+                    type: number
+                    description: "kernel_renormalize: cap on 1/coverage."
+                  deposit_at_rapidity:
+                    type: boolean
+                    description: "Deposit each source at eta_s = its momentum rapidity."
+                  reheat_frozen_at_birth:
+                    type: boolean
+                    description: "Particles below e_fo at tau0 may be reheated by a source deposit."
                       
               jets:
                 type: object
