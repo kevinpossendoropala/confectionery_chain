@@ -1,3 +1,4 @@
+import copy
 import warnings
 import os
 import shutil
@@ -72,6 +73,42 @@ def apply_freestream_ic_overrides(hydro_cfg):
         print("Freestreaming: setting input_initial_shear = true so CCAKE starts "
               "from the free-streamed shear tensor.")
     shear['input_initial_shear'] = True
+
+
+# Keys of the hydrodynamics block that the chain reads and CCAKE does not.
+CHAIN_ONLY = {('type',), ('parameters', 'keep_result'), ('jets_sampling',),
+              # CCAKE ignores it; freeze-out is always at constant energy density
+              ('particlization', 'type')}
+
+_SCHEMA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                       'utils', 'schema.yml')
+
+
+def ccake_schema():
+    """The schema of input.hydrodynamics."""
+    with open(_SCHEMA) as f:
+        schema = yaml.safe_load(f)
+    return schema['properties']['input']['properties']['hydrodynamics']
+
+
+def forward_set_keys(dst, src, schema, path=()):
+    """Copy into dst every key of src that the schema declares and dst lacks, recursively.
+
+    create_temp_config writes a fixed list of keys; this passes on the others the user set
+    (the WVT glass, the freeze-in block, the variable-h keys, ...), so a key added to the
+    schema reaches CCAKE without being listed twice. Keys without a schema default are only
+    present when set, so CCAKE's own defaults apply to the rest. Keys the schema does not
+    declare and the chain-only keys are not passed.
+    """
+    props = (schema or {}).get('properties') or {}
+    for key, value in src.items():
+        sub = path + (key,)
+        if sub in CHAIN_ONLY or key not in props or value == {}:
+            continue  # an empty block is what apply_defaults makes of an unset one
+        if key not in dst:
+            dst[key] = copy.deepcopy(value)
+        elif isinstance(value, dict) and isinstance(dst[key], dict):
+            forward_set_keys(dst[key], value, props[key], sub)
 
 
 class CCAKEHydro(Hydrodynamics):
@@ -373,7 +410,6 @@ class CCAKEHydro(Hydrodynamics):
             },
             'particlization': {
                 'enabled': hydrodynamics['particlization']['enabled'],
-                'type': hydrodynamics['particlization']['type'],
                 'T': hydrodynamics['particlization']['T']
             },
             'hydro': {
@@ -438,11 +474,10 @@ class CCAKEHydro(Hydrodynamics):
                         'cs2_dependent_zeta_p':   bulk['cs2_dependent_zeta_p'],
                         'relaxation_mode':        bulk['relaxation_mode'],
                         'modulate_with_tanh':     bulk['modulate_with_tanh'],
-                        'critical_scaling_bulk':  bulk.get('critical_scaling_bulk', False),
-                        # CCAKE's input.cpp reads 'critical_scaling_enabled'; emit
-                        # it from the same value so the flag is not silently ignored
-                        # (see docs/KNOWN_ISSUES.md #3).
-                        'critical_scaling_enabled': bulk.get('critical_scaling_bulk', False),
+                        # CCAKE reads critical_scaling_enabled; critical_scaling_bulk is the
+                        # old name of the chain's schema, still accepted here
+                        'critical_scaling_enabled': bulk.get(
+                            'critical_scaling_enabled', bulk.get('critical_scaling_bulk', False)),
                         'delta_PiPi_mode':        bulk.get('delta_PiPi_mode', 'israel-stewart'),
                         'lambda_Pipi_mode':       bulk.get('lambda_Pipi_mode', 'default'),
                         'phi1_mode':              bulk.get('phi1_mode', 'disabled'),
@@ -480,6 +515,7 @@ class CCAKEHydro(Hydrodynamics):
                 'causality_minimal_stride': output.get('causality_minimal_stride', 20),
             }
         }
+        forward_set_keys(temp_config, hydrodynamics, ccake_schema())
 
         # Write the configuration to the temporary file
         with open(temp_config_path, 'w') as f:

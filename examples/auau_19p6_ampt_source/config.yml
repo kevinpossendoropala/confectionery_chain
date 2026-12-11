@@ -107,7 +107,6 @@ input:
       prohibit_unstable_cs2: true
     particlization:
       enabled: true
-      type: fixed_T
       T: 150.0
     output:
       print_conservation_state: true  # source terms inject energy/charge -> watch conservation

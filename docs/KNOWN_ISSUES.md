@@ -90,18 +90,18 @@ that check.
 
 ---
 
-## 3. `critical_scaling_bulk` vs `critical_scaling_enabled` key mismatch
+## 3. `critical_scaling_bulk` vs `critical_scaling_enabled` key mismatch — FIXED
 
-**Status:** open, minor/harmless. **Severity:** cosmetic (silently ignored).
+**Status:** fixed in the chain (v2). **Severity:** was cosmetic (silently ignored).
 
 CCAKE's `input.cpp` reads the bulk critical-scaling flag as
-`hydro.viscous_parameters.bulk.critical_scaling_enabled`, but both this
-chain's wrapper/schema **and** CCAKE's own reference configs write
-`critical_scaling_bulk`. The written key is therefore ignored and the flag
-falls back to its default (`false`). Harmless as long as critical bulk scaling
-is off (the usual case), but the two names should be reconciled — either patch
-CCAKE to read `critical_scaling_bulk`, or switch the configs/schema to
-`critical_scaling_enabled`.
+`hydro.viscous_parameters.bulk.critical_scaling_enabled`; the chain's schema
+offered `critical_scaling_bulk`, and the wrapper wrote `critical_scaling_enabled`
+from that key only, so setting the key CCAKE reads had no effect. The schema now
+has `critical_scaling_enabled` (with `critical_scaling_local_xi0` and
+`critical_scaling_max`), the wrapper writes it from that key (the old name is still
+read when the new one is absent), and `critical_scaling_bulk` is no longer written.
+Test: `tests/t0/test_ccake_wrapper.py::test_critical_scaling_enabled_reaches_ccake`.
 
 ---
 
