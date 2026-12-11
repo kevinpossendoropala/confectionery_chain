@@ -16,7 +16,7 @@
 	branch = cpp_fix
 [submodule "models/AMPTGenesis"]
 	path = models/AMPTGenesis
-	url = git@github.com:USPHydro/AMPTGenesis.git
+	url = git@github.com:the-nuclear-confectionery/AMPTGenesis.git
 	branch = cartesian
 [submodule "models/freestream"]
 	path = models/freestream
