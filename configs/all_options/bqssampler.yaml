@@ -39,8 +39,6 @@ input:
       temperature: 0.15
       samples: 100
       sampling_method: regular  # options: [regular, conserved_charge, conserved_baryon]
-      chemical_potentials: from_file  # How the sampler obtains muB/muS/muQ per cell. from_file uses the surface columns as written, which is only correct if the hydro EoS IS this particle list; match_densities and strangeness_neutral instead re-solve the sampler's own HRG for the potentials that reproduce the surface's conserved-charge densities | options: [from_file, match_densities, strangeness_neutral]
-      charge_to_baryon_ratio: 0.4  # Q/B of the colliding nuclei, used only by chemical_potentials=strangeness_neutral (Au 0.394, Pb 0.394, Cu 0.457)
       conservation_target: surface  # Which charge the conserved_* sampling methods hold fixed: the surface's own Cooper-Frye integral, or the B/S/Q in the surface file header (the initial-state charge, part of which never crosses the freeze-out surface) | options: [surface, header]
       delta_f_shear: false
       delta_f_diffusion: false
@@ -53,11 +51,13 @@ input:
       tables_path: default
       position_smearing: 0.001
       eos_column: true  # Read EoS type flag (col 44) from freeze-out surface file; set false for old files without this column.
-      hrg_model: ideal  # Hadron gas: 'ideal' (Fermi/Bose) or 'qvdw' (quantum van der Waals, baryon-baryon and antibaryon-antibaryon; mesons get a repulsive excluded volume vdw_bM, ideal if vdw_bM = 0). | options: [ideal, qvdw]
-      vdw_a: 0.329  # QvdW attraction [GeV fm^3].
-      vdw_b: 3.42  # QvdW eigenvolume [fm^3].
-      vdw_bM: 0.0  # Meson excluded volume [fm^3], purely repulsive (a_M = 0). The EoS (arXiv:2601.07987) uses b_M = 0.1. 0 = ideal mesons.
-      qvdw_match_tmu: false  # Re-solve (T, muB) per surface cell so the QvdW gas reproduces that cell's own (e, n_B).
-      bsq_constraints: false  # Impose n_S = 0 and n_Q/n_B = charge_to_baryon per cell. Requires qvdw_match_tmu.
-      charge_to_baryon: 0.4  # Q/B ratio held by bsq_constraints (QvdW path; distinct from charge_to_baryon_ratio).
-      qvdw_table_cache: ''  # Directory for the cached QvdW (T,muB) table. The filename encodes every input the table depends on, so a stale cache cannot be reused. Empty = rebuild every run (minutes per event).
+      # sample_negative: false  # Also sample the negative Cooper-Frye contributions (p.dSigma < 0) into negative_output_file; the spectrum is then output minus negative. Unset: BQSSampler's default, false. | [no schema default: the module's default applies]
+      # negative_output_file: ""  # File for sample_negative. Unset: negative_particle_list.dat beside output_file. | [no schema default: the module's default applies]
+      # skip_negative_udsigma: false  # Skip cells with u.dSigma < 0. Unset: BQSSampler's default, true. | [no schema default: the module's default applies]
+      # delta_f_charges: ""  # Label of the delta-f coefficient tables to read (deltaf_coeff_generator's charge_label). Unset: the default tables. | [no schema default: the module's default applies]
+      hrg_model: ideal  # Hadron gas: 'ideal' (Fermi/Bose) or 'qvdw' (quantum van der Waals), which reads a table made by BQSSampler's qvdw_table_generator (qvdw_table). | options: [ideal, qvdw]
+      # qvdw_table: ""  # qvdw: the table written by BQSSampler's qvdw_table_generator (qvdw_hrg_<label>.dat, with its .bin beside it). Required with hrg_model qvdw. | [no schema default: the module's default applies]
+      qvdw_match_tmu: false  # qvdw: re-solve (T, muB) per surface cell so the QvdW gas reproduces that cell's own (e, n_B).
+      # qvdw_outside_policy: edge  # qvdw: a cell outside the table takes the table's edge or the hydro's (T, mu). Unset: BQSSampler's default, edge. | options: [edge, hydro] | [no schema default: the module's default applies]
+      # qvdw_inverse_ne: 0  # qvdw_match_tmu: e points of the inverse table. Unset: BQSSampler's default, 300. | [no schema default: the module's default applies]
+      # qvdw_inverse_nn: 0  # qvdw_match_tmu: n_B points of the inverse table. Unset: BQSSampler's default, 400. | [no schema default: the module's default applies]

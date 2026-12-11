@@ -43,6 +43,13 @@ class BQSSamplerParticlization(Particlization):
                 "tables",
                 "BQSSampler"
             )
+        if p.get('hrg_model', 'ideal') == 'qvdw':
+            table = p.get('qvdw_table')
+            if not table:
+                raise ValueError("hrg_model qvdw needs qvdw_table: the table written by BQSSampler's "
+                                 "qvdw_table_generator (see models/BQSSampler/qvdw_table_generator).")
+            if not os.path.isfile(table):
+                raise ValueError(f"qvdw_table {table} is not a file.")
         print("BQSSampler particlization validation passed.")
 
     def generate_seed(self) -> int:
@@ -172,32 +179,30 @@ class BQSSamplerParticlization(Particlization):
                 f.write(f"tables_path {p['tables_path']}\n")
                 f.write(f"position_smearing {p.get('position_smearing', 0.001)}\n")
                 f.write(f"eos_column {_bool(p.get('eos_column', True))}\n")
-                f.write(f"chemical_potentials {p.get('chemical_potentials', 'from_file')}\n")
-                f.write(f"charge_to_baryon_ratio {p.get('charge_to_baryon_ratio', 0.4)}\n")
                 f.write(f"conservation_target {p.get('conservation_target', 'surface')}\n")
+                # written only when set: unset, BQSSampler's own default
+                for key in ('sample_negative', 'skip_negative_udsigma'):
+                    if p.get(key) is not None:
+                        f.write(f"{key} {_bool(p[key])}\n")
+                if p.get('sample_negative'):
+                    negative = p.get('negative_output_file') or os.path.join(
+                        os.path.dirname(p['output_file']), 'negative_particle_list.dat')
+                    f.write(f"negative_output_file {negative}\n")
+                if p.get('delta_f_charges'):
+                    f.write(f"delta_f_charges {p['delta_f_charges']}\n")
                 # ---- hadron-gas model ----
                 # Only emitted when the scenario asks for a non-ideal gas, so existing
                 # scenarios produce a byte-identical config and cannot silently change.
                 hrg = p.get('hrg_model', 'ideal')
                 if hrg != 'ideal':
                     f.write(f"hrg_model {hrg}\n")
-                    f.write(f"vdw_a {p.get('vdw_a', 0.329)}\n")
-                    f.write(f"vdw_b {p.get('vdw_b', 3.42)}\n")
-                    # Meson excluded volume (repulsive only, a_M = 0), as in the merged QvdW-HRG +
-                    # EMD EoS (arXiv:2601.07987, Eqs. 3.2-3.3).  Emitted only when set, so existing
-                    # scenarios are unchanged; the sampler ignores the key until it implements it.
-                    if 'vdw_bM' in p:
-                        f.write(f"vdw_bM {p['vdw_bM']}\n")
+                    # the QvdW gas is read from a table made by qvdw_table_generator
+                    # (BQSSampler since 2026-12; the vdw_* keys it computed it from are gone)
+                    f.write(f"qvdw_table {p['qvdw_table']}\n")
                     f.write(f"qvdw_match_tmu {_bool(p.get('qvdw_match_tmu', False))}\n")
-                    f.write(f"bsq_constraints {_bool(p.get('bsq_constraints', False))}\n")
-                    # the QvdW path reads 'charge_to_baryon'; the conserved-sampling path
-                    # reads 'charge_to_baryon_ratio' (written above). Different keys, same physics.
-                    f.write(f"charge_to_baryon {p.get('charge_to_baryon', 0.4)}\n")
-                    # The (T,muB) tabulation costs minutes per event; cache it so a
-                    # campaign pays for it once. The cache name encodes every dependency.
-                    cache = p.get('qvdw_table_cache', '')
-                    if cache:
-                        f.write(f"qvdw_table_cache {cache}\n")
+                    for key in ('qvdw_outside_policy', 'qvdw_inverse_ne', 'qvdw_inverse_nn'):
+                        if p.get(key) is not None:
+                            f.write(f"{key} {p[key]}\n")
 
         # Write to tmpdir (used by the run) and also save a copy to output/configs
         _write_cfg(run_cfg_file)
