@@ -34,7 +34,7 @@ input:
       max_pt: 6.0  # Maximum pT for binning.
       eta_bins: 108  # Number of eta bins (ignored if eta_bins_custom is given).
       max_eta: 5.4  # Maximum eta for binning.
-      pt_bins_custom: []  # Optional custom bin edges for pT. | [no schema default]
-      eta_bins_custom: []  # Optional custom bin edges for eta. | [no schema default]
+      # pt_bins_custom: []  # Optional custom bin edges for pT. | [no schema default: the module's default applies]
+      # eta_bins_custom: []  # Optional custom bin edges for eta. | [no schema default: the module's default applies]
       input_type: default  # Input format to be parsed. | options: [smash_hepmc3, smash_oscar, afterdecays, default, oscar_sampler, iss_oscar]
       output_type: root  # Format of output files. | options: [text, root]

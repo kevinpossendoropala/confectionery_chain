@@ -98,12 +98,12 @@ input:
           constant_kappa_over_T2: [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]  # 3×3 constant diffusion tensor (kappa/T^2).
           relaxation_mode: constant_over_T  # Relaxation mode for diffusion. | options: [constant_over_T]
           critical_scaling: false  # Enable critical-point scaling of diffusion coefficients.
-          critical_point:
-            T: 0  # Critical-point temperature (MeV). | [no schema default]
-            muB: 0  # Critical-point baryon chemical potential (MeV). | [no schema default]
-          critical_gaussian_width:
-            T: 0  # Gaussian width in T around the critical point (MeV). | [no schema default]
-            muB: 0  # Gaussian width in muB around the critical point (MeV). | [no schema default]
+          # critical_point:
+            # T: 0  # Critical-point temperature (MeV). | [no schema default: the module's default applies]
+            # muB: 0  # Critical-point baryon chemical potential (MeV). | [no schema default: the module's default applies]
+          # critical_gaussian_width:
+            # T: 0  # Gaussian width in T around the critical point (MeV). | [no schema default: the module's default applies]
+            # muB: 0  # Gaussian width in muB around the critical point (MeV). | [no schema default: the module's default applies]
           regulator:
             enabled: false  # Enable the diffusion-current regulator.
             chi0: 10.0  # Overall regulation strength (dimensionless).
@@ -147,7 +147,16 @@ input:
       pt_min: 100.0  # Lower edge of the PYTHIA pT-hat window in GeV.
       pt_max: 200.0  # Upper edge of the PYTHIA pT-hat window in GeV.
       vertex_source: binary  # Where dijet production vertices are sampled from: AMPT binary collisions (binary), AMPT minijets (minijet), or TRENTo binary collisions / ncoll_list (trento, requires TRENTo IC with ncoll:true). | options: [binary, minijet, trento]
-      tau: 0  # Milne proper time (fm/c) the sampled partons are free-streamed to. Defaults to global.tau_hydro. | [no schema default]
+      # tau: 0  # Milne proper time (fm/c) the sampled partons are free-streamed to. Defaults to global.tau_hydro. | [no schema default: the module's default applies]
+      fragment:
+        enabled: false  # After CCAKE, hadronize the BBMG-quenched partons with PYTHIA8 string fragmentation (utils/fragment_jets) into jets/jet_hadrons.dat. Needs jets_sampling.enabled; CCAKE writes the partons' final state to ccake/jet_final.dat.
+        # n_samples: 0  # Independent fragmentations of the same quenched partons. Defaults to particlization.parameters.samples when merge_into_smash is true, else 1. | [no schema default: the module's default applies]
+        merge_into_smash: false  # Append fragmentation k to block '# event k' of the BQSSampler particle list (written as BQSSampler/particle_list_with_jets.dat; the original is untouched) and run SMASH on the merged list. Needs particlization BQSSampler and afterburner smash.
+        drop_remnant_hadrons: true  # In the SMASH merge, drop hadrons flagged from_remnant (the beam-side half of a string closed with soft colour partners). jet_hadrons.dat always keeps them.
+        remnant_energy: 1.0  # Energy [GeV] of each beam-side colour partner that closes a prong which cannot form a colour singlet with its partner prong.
+        seed: 0  # PYTHIA seed base; sample k uses seed+k. 0 draws a seed from the hardware RNG and records it in jet_hadrons.dat.
+        stable_list: smash  # 'smash' keeps every species SMASH knows (models/smash/input/particles.txt) stable so SMASH decays them; 'none' switches PYTHIA decays off. | options: [smash, none]
+        pythia_extra: []  # Extra PYTHIA readString lines, e.g. 'HadronLevel:mStringMin = 1.0'.
     output:
       print_conservation_state: false  # Print conservation state to output.
       hdf_evolution: false  # Output evolution data in HDF format.

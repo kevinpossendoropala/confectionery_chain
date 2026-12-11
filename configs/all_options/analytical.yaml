@@ -29,11 +29,11 @@ input:
     parameters:
       input_file: default  # Path to analytical particlization input file.
       equations_version: v2  # options: [shear+bulk, idealBSQ, v2]
-      folder: ""  # [no schema default]
+      # folder: ""  # [no schema default: the module's default applies]
       temperature: 0.15
       decays: 0  # options: [0, 1, 2, 3]
       event_range: [0, 0]
-      basis_files: [default, default]  # [no schema default]
+      # basis_files: [default, default]  # [no schema default: the module's default applies]
       df_correction_file: default
       ptphi_grid_file: default
       hadron_list_file: default

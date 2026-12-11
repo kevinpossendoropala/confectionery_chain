@@ -53,27 +53,45 @@ def leaf_value(node):
 
 
 def emit(props, indent, lines):
+    """Append the YAML lines of props. A key without a schema default is written commented
+    out (with a representative value): the module's own default then applies, and a copy
+    of this file never passes a placeholder such as 0 to a module. An object none of whose
+    keys has a default is commented out whole. Returns whether any line is not a comment."""
     pad = '  ' * indent
+    any_set = False
     for key, node in props.items():
         if not isinstance(node, dict):
             continue
         desc = node.get('description', '')
         if node.get('type') == 'object' and 'properties' in node:
+            children = []
+            child_set = emit(node['properties'], indent + 1, children)
             if desc:
-                lines.append(f"{pad}# {desc}")
-            lines.append(f"{pad}{key}:")
-            emit(node['properties'], indent + 1, lines)
+                lines.append(f"{pad}# {' '.join(desc.split())}")
+            if child_set:
+                lines.append(f"{pad}{key}:")
+                lines.extend(children)
+                any_set = True
+            else:
+                lines.append(f"{pad}# {key}:")
+                lines.extend(c if c.lstrip().startswith('#') else
+                             c[:len(c) - len(c.lstrip())] + '# ' + c.lstrip() for c in children)
         else:
             val, no_default = leaf_value(node)
             parts = []
             if desc:
-                parts.append(desc)
+                parts.append(' '.join(desc.split()))
             if 'enum' in node:
                 parts.append("options: [%s]" % ", ".join(str(e) for e in node['enum']))
             if no_default:
-                parts.append("[no schema default]")
+                parts.append("[no schema default: the module's default applies]")
             comment = ("  # " + " | ".join(parts)) if parts else ""
-            lines.append(f"{pad}{key}: {val}{comment}")
+            if no_default:
+                lines.append(f"{pad}# {key}: {val}{comment}")
+            else:
+                lines.append(f"{pad}{key}: {val}{comment}")
+                any_set = True
+    return any_set
 
 
 def allof_then(stage_node, const):

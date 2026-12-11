@@ -46,6 +46,9 @@ input:
       Collision_Term:
         No_Collisions: false
         Force_Decays_At_End: false
+        # NNbar_Treatment: ""  # [no schema default: the module's default applies]
+        # Multi_Particle_Reactions: []  # [no schema default: the module's default applies]
+        # Included_2to2: []  # [no schema default: the module's default applies]
       Modi:
         List:
           File_Directory: ../input/list

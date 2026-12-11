@@ -27,10 +27,10 @@ input:
   initial_conditions:
     type: ampt
     parameters:
-      ion_A:
-        species: p  # Species of the first ion (e.g., Pb, Au). | options: [p, d, Cu, Zr, Ru, Xe, Au, Pb, U] | [no schema default]
-      ion_B:
-        species: p  # Species of the second ion (e.g., Pb, Au). | options: [p, d, Cu, Zr, Ru, Xe, Au, Pb, U] | [no schema default]
+      # ion_A:
+        # species: p  # Species of the first ion (e.g., Pb, Au). | options: [p, d, Cu, Zr, Ru, Xe, Au, Pb, U] | [no schema default: the module's default applies]
+      # ion_B:
+        # species: p  # Species of the second ion (e.g., Pb, Au). | options: [p, d, Cu, Zr, Ru, Xe, Au, Pb, U] | [no schema default: the module's default applies]
       EFRM: 19.6  # sqrt(S_NN) in GeV if FRAME is CMS. NOTE: taken as-is (not derived from global.energy); default matches the bes/19p6 Au+Au card.
       FRAME: CMS  # Collision frame. | options: [CMS]
       PROJ: A  # Projectile.
