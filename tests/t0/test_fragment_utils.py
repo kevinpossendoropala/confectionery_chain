@@ -29,7 +29,19 @@ def test_write_fragment_jets_config(tmp_path):
 
 
 def test_load_smash_pdg_set():
-    codes = load_smash_pdg_set(os.path.join(REPO, 'models', 'smash', 'input', 'particles.txt'))
+    codes = load_smash_pdg_set(os.path.join(GOLD, 'smash_particles_small.txt'))
+    # every listed code and its antiparticle; nothing from comments or names
+    assert codes == {sign*c for c in (111, 211, 113, 213, 311, 321, 2212, 2112, 3122)
+                     for sign in (1, -1)}
+
+
+SMASH_PARTICLES = os.path.join(REPO, 'models', 'smash', 'input', 'particles.txt')
+
+
+@pytest.mark.skipif(not os.path.exists(SMASH_PARTICLES),
+                    reason="the smash submodule is not checked out")
+def test_load_smash_pdg_set_of_the_smash_module():
+    codes = load_smash_pdg_set(SMASH_PARTICLES)
     for code in (111, 211, -211, 2212, -2212, 311, -311, 3122):
         assert code in codes
     assert 21 not in codes
