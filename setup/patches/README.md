@@ -14,15 +14,9 @@ inside the submodule's own repo.
 - **`ccake-neighbour-grid-4x.patch`** — `src/system_state.cpp`: neighbour-grid
   extent `2×` → `4×` the initial domain, so the post-freeze-out remnant can expand
   without running off the grid.
-- **`ccake-jet-final-state.patch`** — `include/jets.h`, `include/output.h`,
-  `include/settings.h`, `src/output.cpp`, `src/BSQHydro.cpp`: BBMG jets carry the
-  parton PDG id (optional 7th column of the jets file), record when each parton
-  stops, and write `jet_final.dat` at the end of every jet run. Required by
-  `utils/fragment_jets` (`jets_sampling.fragment`).
-- **`bqssampler-config-spaces.patch`** — `src/settings.cpp`: read the rest of the
-  line as each config value (instead of one whitespace-delimited token), so paths
-  containing spaces (e.g. a `.../Área de trabalho/...` output dir) are not
-  truncated. Without it the particlizer aborts with "Could not open surface file."
+
+The jet final-state patch (parton PDG id, `jet_final.dat`) and the BQSSampler
+config-spaces patch were retired: both changes are in the modules' `main`.
 
 ## Regenerating a patch
 From a submodule with the change in its working tree:

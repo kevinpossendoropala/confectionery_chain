@@ -21,8 +21,12 @@ for patch_file in "$WORKDIR"/setup/patches/bqssampler-*.patch; do
   fi
 done
 
-if [[ ! -s "$src/tables/grad_coeffs.dat" ]]; then
-  cat "$src"/tables/grad_coeffs.dat.part_* > "$src/tables/grad_coeffs.dat"
+# Reassemble the table when it is missing or a part is newer (a submodule update
+# brings new parts; a stale assembled table would otherwise be kept and copied on).
+grad="$src/tables/grad_coeffs.dat"
+if [[ ! -s "$grad" || -n "$(find "$src/tables" -maxdepth 1 -name 'grad_coeffs.dat.part_*' -newer "$grad")" ]]; then
+  log "assembling $grad"
+  cat "$src"/tables/grad_coeffs.dat.part_* > "$grad"
 fi
 
 cmake_build "$src"
