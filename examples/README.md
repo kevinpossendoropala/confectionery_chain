@@ -27,9 +27,10 @@ twins in `tests/t1/` exercised by the smoke tests.
 | [restart_from_hydro](restart_from_hydro/) | CCAKE → BQSSampler → SMASH → Q-vectors | an existing CCAKE-format IC file |
 | [restart_from_surface](restart_from_surface/) | BQSSampler → SMASH → Q-vectors | an existing freeze-out surface (`freeze_out.dat`) |
 
-A `TRENTo → free-streaming → CCAKE → …` chain is intentionally not shipped yet —
-the free-streaming stage has a known bug (see
-[../docs/KNOWN_ISSUES.md](../docs/KNOWN_ISSUES.md)).
+A `TRENTo → free-streaming → CCAKE → …` chain is not shipped as an example yet.
+The free-streaming handoff itself is fixed and tested (`tests/t1/configs/trento_fs_tiny.yml`,
+and [../docs/KNOWN_ISSUES.md](../docs/KNOWN_ISSUES.md) #2), but no tuned run
+config exists for it yet.
 
 All particlization uses **BQSSampler**. All EoS notes: the
 shipped `tables/` are the Houston BSQ tables (muB~0, LHC) and need

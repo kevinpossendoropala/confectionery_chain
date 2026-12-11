@@ -8,7 +8,8 @@ tables/*
 *.db
 analysis/build
 models/decays/*.o
-wrapper/external_packages
+wrapper/external_packages/*
+!wrapper/external_packages/freestream.py
 .vscode
 
 # Editor / tooling

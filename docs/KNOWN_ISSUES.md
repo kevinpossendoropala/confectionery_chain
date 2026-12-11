@@ -61,23 +61,32 @@ redundant). Original analysis:
 
 ---
 
-## 2. Free-streaming (FS) preequilibrium discards cells it should keep
+## 2. Free-streaming (FS) → CCAKE handoff — FIXED
 
-**Status:** open, deferred. **Severity:** wrong IC handed to hydro when FS is on.
+**Status:** resolved in the wrapper; the original "dropped cells" symptom was
+not reproduced. **Severity:** was a wrong IC handed to hydro when FS is on.
 
-The free-streaming preequilibrium stage
-(`wrapper/specializations/freestreaming_preequilibrium.py`) throws away
-material it should not — cells that should survive free-streaming to `tau_hydro`
-are being dropped, so the energy/entropy handed to CCAKE is short of what went
-in. This makes the `TRENTO → FS → BQSSampler → SMASH → qvector` chain
-unreliable, which is why it is the last of the target chains to bring online.
+The FS stage (`wrapper/specializations/freestreaming_preequilibrium.py`) wrote
+the wrong components into `fs.dat`: π^ττ as π^xx, π^τx as π^xy, and its own
+π^xx (our y) as π^yy. It also swapped u^x and u^y relative to the positions,
+stretched the grid by n/(n−1), set π^ηη = 0 (it is −e/(3τ²)), and on top of
+that CCAKE zeroed the shear unless `input_initial_shear` was set. Now:
 
-**Workaround now:** prefer the no-FS paths (`TRENTO → CCAKE` with
-`input_as_entropy`, or `TRENTO → ICCING → CCAKE`) until FS is fixed.
+- The columns are in TRENTo's frame (see #4). `tests/t0/test_freestream.py`
+  checks them against a direct evaluation of the free-streaming integral.
+- The grid is TRENTo's real one (`nsteps·step/2`, even when `step_x` does not
+  divide `2·x_max`), and only `event_0` of `ic.hdf` is used.
+- With FS, the CCAKE wrapper forces `input_as_entropy: false` and
+  `input_initial_shear: true`, and rejects `input_initial_diffusion: true`
+  (fs.dat has no diffusion columns) and `bulk_from_trace: true` (fs.dat carries
+  Π itself, not a trace).
 
-**Real fix (later):** audit the free-stream grid/cell handling — identify which
-cells are dropped and why (cutoff, grid bounds, or the freestream→ccake_ic
-conversion) and preserve them.
+**Energy budget** (T1 event `tests/t1/configs/trento_fs_tiny.yml`, b = 7 fm):
+fs.dat reproduces TRENTo's dE/dη to 1e-6, no cell fails Landau matching, and
+the 0.15 GeV/fm³ energy cutoff drops 0.12% of the energy. CCAKE's t0 state
+carries fs.dat's u^μ and π^μν to 1e-6 (`check_freestream_handoff` in
+`tests/t1/test_smoke.py`). If a cell-dropping symptom is seen again, start from
+that check.
 
 ---
 
@@ -93,3 +102,60 @@ falls back to its default (`false`). Harmless as long as critical bulk scaling
 is off (the usual case), but the two names should be reconciled — either patch
 CCAKE to read `critical_scaling_bulk`, or switch the configs/schema to
 `critical_scaling_enabled`.
+
+---
+
+## 4. TRENTo output read with x and y swapped — FIXED
+
+**Status:** resolved (wrapper + ICCING reader). **Severity:** was a 90° mirror
+(x ↔ y) of every TRENTo-based medium.
+
+TRENTo stores its grid as `TR_[iy][ix]` (`event.cxx`): a row is one y, a column
+one x, and the impact parameter lies along x. Its sparse writer walks that grid
+row by row and writes `<row coord> <column coord> value`, i.e. **y first**, even
+though it names the first one `xcoor`. Both coordinates sit at the cell's lower
+corner. Every reader took the first sparse column, or the dense row index, as x,
+so the medium reached CCAKE mirrored across the diagonal. Event-plane and
+cumulant vₙ are unaffected. But anything placed in TRENTo's physical frame was
+not: the binary-collision list `ncoll_list0.dat`, and with it TRENTo-sourced
+dijet vertices, sat on the mirror image of the medium. Now the readers follow
+what TRENTo writes:
+
+- `convert_to_ccake` (sparse and dense) and `read/save_sparse_trento_file` in
+  `wrapper/specializations/trento_initial_condition.py`. Positions are also cell
+  centres now, and `#` header lines no longer shift the dense grid.
+- `freestream_to_ccake`: FreeStreamer's native layout is TRENTo's.
+- ICCING's `ReadSparseGrid` and its full-grid ic/TA/TB readers (`models/ICCING/io.cpp`).
+  This is a local change to the ICCING submodule: push it upstream.
+
+`tests/t1/test_trento_frame.py` runs TRENTo at b = 10 fm with `ncoll = true` and
+checks each reader's medium against the collision points. The medium must be
+narrow along x, and denser on the points than on their x ↔ y mirror.
+
+**Still open:**
+
+- ICCING writes `densities0.dat` at cell *corners* (`-grid_max + i*step`), so the
+  ICCING → CCAKE path still sits half a cell (−step/2 in x and y) off TRENTo's
+  cell centres.
+- With HDF5 output (the freestreaming path) TRENTo silently writes no
+  `ncoll_list0.dat`: it tries to put it inside `ic.hdf/`. So
+  `jets_sampling.vertex_source: trento` cannot be combined with freestreaming yet.
+
+---
+
+## 5. CCAKE stops on some ICCING charge realizations ("Negative entropy density")
+
+**Status:** open. **Severity:** an event aborts at the first steps of hydro.
+
+ICCING's charge sampling sometimes leaves a dilute edge cell (e ≲ 1 GeV/fm³)
+with |ρ_B,S,Q|/e of order 1–10. CCAKE's EoS inversion then fails within a
+step or two and the run aborts with `Negative entropy density`. On the
+`pbpb_tiny` TRENTo event this happened for about 1 ICCING seed in 7, with both
+the old and the fixed TRENTo reader (#4): seeds 1–6 and 8, CCAKE run to
+τ = 0.8 fm. Which seeds fail moves with the reader, because the draws land on
+different cells. This is why `pbpb_tiny.yml` moved from seed 8 to seed 1.
+
+**Workaround:** rerun the event with another ICCING seed.
+
+**Real fix:** limit |ρ|/e where ICCING deposits charge into dilute cells, or
+make CCAKE's inverter drop or clip such particles instead of aborting.

@@ -1,0 +1,123 @@
+# CCAKE reading an EXTERNALLY-produced TRENTo initial condition — the chain
+# does not run TRENTo itself. CCAKE (2+1D, charge-less) -> BQSSampler ->
+# SMASH decays (text + ROOT output, persisted) -> Q-vectors
+#
+# CCAKE only understands its own ic format (17 columns: x, y, eta, energy
+# density, rhoB, rhoS, rhoQ, ux, uy, ueta, bulk, shear...) — it cannot read
+# the external file's columnar format directly (rap, x[fm], y[fm], TA, TB,
+# density — where 'density' is ENERGY density, not entropy). Convert first
+# with:
+#
+#   python misc/columnar_trento_to_ccake.py \
+#       --in /path/to/external/ic.dat \
+#       --out /path/to/ccake_ic_ext.dat
+#
+# It infers the grid step/origin from the file's own x/y/rap values and
+# reports the correct 'dimension' (2 if the file has a single rapidity
+# slice, 3 if it has several) — set hydrodynamics.initial_conditions.dimension
+# below to match what it prints. Then:
+#
+#   python wrapper/main.py 0 pbpb_5p02.db examples/restart_from_external_trento/config.yml
+#
+# Replace every <REPLACE:...> first.
+global:
+  output: <REPLACE:/path/for/results>
+  tmp: <REPLACE:/path/for/scratch>
+  basedir: <REPLACE:/path/to/test_chain>
+  nevents: 1
+  grid:
+    x_max: 12.0
+    y_max: 12.0
+    eta_max: 10.0
+    step_x: 0.1
+    step_y: 0.1
+    step_eta: 0.0     # zero -> (2+1)D; must match the dimensionality of the external IC
+  energy:
+    value: 5.02
+    unit: TeV
+  tau_hydro: 0.6        # must match the tau0 the external TRENTo grid corresponds to
+  ion_A: Pb
+  ion_B: Pb
+
+input:
+  initial_conditions:
+    type: none        # TRENTo is NOT run by the chain — IC comes from the external file below
+
+  overlay:
+    type: none
+
+  preequilibrium:
+    type: none
+
+  hydrodynamics:
+    type: CCAKE
+    initial_conditions:
+      type: ccake                                        # required when reading an external file
+      file: <REPLACE:/path/to/ccake_ic_ext.dat>            # output of misc/columnar_trento_to_ccake.py
+      dimension: 2                                        # 2 or 3; match what the converter script reported
+      input_as_entropy: false                              # external file's 'density' column is ENERGY density
+      coordinate_system: hyperbolic
+    parameters:
+      dt: 0.05
+      h_T: 0.3
+      h_eta: 0.3
+      rk_order: 2
+      energy_cutoff: 0.15
+      max_tau: 15.0
+    hydro:
+      baryon_charge_enabled: false    # charge-less evolution
+      strange_charge_enabled: false
+      electric_charge_enabled: false
+      viscous_parameters:
+        shear:
+          mode: constant
+          constant_eta_over_s: 0.12
+        bulk:
+          mode: cs2_dependent
+          constant_zeta_over_s: 0.12
+    eos:
+      type: table
+      online_inverter_enabled: true
+      normalize_by_T: true
+      restrict_mu_T_ratios: true
+      prohibit_unstable_cs2: true
+    particlization:
+      enabled: true
+      type: fixed_T
+      T: 150.0
+    output:
+      txt_evolution: false
+      hdf_evolution: false
+      check_causality: true
+
+  particlization:
+    type: BQSSampler
+    parameters:
+      mode: ccakev2
+      coordinate_system: hyperbolic
+      dimension: 2
+      use_muB: false
+      use_muS: false
+      use_muQ: false
+      samples: 500
+      sampling_method: regular
+      delta_f_shear: true
+      normalize_deltaf: true
+      y_max: 5.0
+
+  afterburner:
+    type: smash
+    parameters:
+      decays_only: true
+      keep_result: true   # persist SMASH_HepMC_particles.root to the top-level output dir
+      Output:
+        Particles:
+          Format: ["Oscar2013", "HepMC_treeroot"]  # Oscar2013 = plain-text output, kept in event_<id>/smash/
+
+  analysis:
+    type: qvector_writter
+    parameters:
+      n_max: 6
+      calculate_charged: true
+      input_type: smash_hepmc3
+      output_type: root
