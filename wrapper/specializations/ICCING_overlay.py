@@ -4,6 +4,20 @@ from stages.overlay import Overlay
 from utils.db import insert_overlay
 import subprocess
 
+def iccing_token(value):
+    """A value as an ICCING config token: booleans as 1/0, and strings quoted when they
+    would not read back as one token (empty, starting with # or ", or holding a space),
+    as ICCING's own QuoteIfNeeded does."""
+    if isinstance(value, bool):
+        return '1' if value else '0'
+    text = str(value)
+    if not text or text[0] in '#"' or any(c.isspace() for c in text):
+        if '"' in text:
+            raise ValueError(f"ICCING cannot read a value that contains a double quote: {text!r}")
+        return f'"{text}"'
+    return text
+
+
 class ICCINGOverlay(Overlay):
     def __init__(self, config, db_connection):
         self.config = config
@@ -84,51 +98,58 @@ class ICCINGOverlay(Overlay):
         config_file_path = os.path.join(config_dir, 'iccing_config.dat')
     
         # Write the configuration file
-        with open(config_file_path, 'w') as f:
+        settings = [
             # Required paths and settings
-            f.write(f"trento_input_dir {paths['trento_results_directory']}/\n")
-            f.write(f"output_dir {paths['results_directory']}/\n")
-            f.write(f"eos_file {paths['EoS']}\n")
-            f.write(f"quark_input_file {paths['quark_chemistry']}\n")
-            f.write(f"input_type {1 if overlay_params['input_type'] == 'sparse' else 0}\n")
-            f.write(f"output_type {1 if overlay_params['output_type'] == 'sparse' else 0}\n")
-            f.write(f"density_profile_type {overlay_params['density_profile_type']}\n")
-            f.write(f"greens_evolution {1 if overlay_params['greens_evolution'] else 0}\n")
-            f.write(f"perturbative_regime {overlay_params['perturbative_regime']}\n")
-            f.write(f"seed_ {seed}\n")
-            f.write(f"charge_type {overlay_params['charge_type']}\n")
-            f.write(f"eccentricity_type {overlay_params['eccentricity_type']}\n")
-            f.write(f"dipole_model {overlay_params['dipole_model']}\n")
-    
-            # Event-specific settings
-            f.write(f"first_event 0\n")
-            f.write(f"last_event {self.config['global']['nevents'] - 1}\n")
-            f.write(f"grid_max {self.config['global']['grid']['x_max']}\n")
-            f.write(f"grid_step {self.config['global']['grid']['step_x']}\n")
-    
+            ('trento_input_dir', f"{paths['trento_results_directory']}/"),
+            ('output_dir', f"{paths['results_directory']}/"),
+            ('eos_file', paths['EoS']),
+            ('quark_input_file', paths['quark_chemistry']),
+            ('input_type', 1 if overlay_params['input_type'] == 'sparse' else 0),
+            ('output_type', 1 if overlay_params['output_type'] == 'sparse' else 0),
+            ('density_profile_type', overlay_params['density_profile_type']),
+            ('greens_evolution', 1 if overlay_params['greens_evolution'] else 0),
+            ('perturbative_regime', overlay_params['perturbative_regime']),
+            ('seed_', seed),
+            ('charge_type', overlay_params['charge_type']),
+            ('eccentricity_type', overlay_params['eccentricity_type']),
+            ('dipole_model', overlay_params['dipole_model']),
+            # Event-specific settings. Each chain event has its own TRENTo directory with
+            # one event, numbered 0 (until 2026-12 last_event was nevents - 1, which made
+            # ICCING look for TRENTo events that do not exist)
+            ('first_event', 0),
+            ('last_event', 0),
+            ('grid_max', self.config['global']['grid']['x_max']),
+            ('grid_step', self.config['global']['grid']['step_x']),
             # Overlay-specific settings
-            f.write(f"kappa_ {overlay_params['kappa']}\n")
-            f.write(f"alpha_s {overlay_params['alpha_s']}\n")
-            f.write(f"s_chop {overlay_params['s_chop']}\n")
-            f.write(f"a_trento {overlay_params['trento_normalization']}\n")
-            f.write(f"lambda_ {overlay_params['lambda']}\n")
-            f.write(f"lambda_bym {overlay_params['lambda_bym']}\n")
-            f.write(f"r_max {overlay_params['r_max']}\n")
-            f.write(f"alpha_min {overlay_params['alpha_min']}\n")
-            f.write(f"e_thresh {overlay_params['e_thresh']}\n")
-            f.write(f"rad_ {overlay_params['gluon_radius']}\n")
-            f.write(f"qrad_ {overlay_params['quark_radius']}\n")
-            f.write(f"tau_0 {self.config['global']['tau_hydro']}\n")
-            f.write(f"t_a {1 if overlay_params['t_a'] else 0}\n")
-            f.write(f"t_b {1 if overlay_params['t_b'] else 0}\n")
-            f.write(f"background_attractor_file {paths['background_attractor']}\n")
-            f.write(f"greens_functions_file {paths['greens_functions']}\n")
-            f.write(f"background_points {overlay_params['background_points']}\n")
-            f.write(f"greens_functions_points {overlay_params['greens_functions_points']}\n")
-            f.write(f"greens_functions_chuncks {overlay_params['greens_functions_chunks']}\n")
-            f.write(f"c_infinity {overlay_params['c_infinity']}\n")
-            f.write(f"eta_over_s {overlay_params['eta_over_s']}\n")
-            f.write(f"tau_hydro {self.config['global']['tau_hydro']}\n")
+            ('kappa_', overlay_params['kappa']),
+            ('alpha_s', overlay_params['alpha_s']),
+            ('s_chop', overlay_params['s_chop']),
+            ('a_trento', overlay_params['trento_normalization']),
+            ('lambda_', overlay_params['lambda']),
+            ('lambda_bym', overlay_params['lambda_bym']),
+            ('r_max', overlay_params['r_max']),
+            ('alpha_min', overlay_params['alpha_min']),
+            ('e_thresh', overlay_params['e_thresh']),
+            ('rad_', overlay_params['gluon_radius']),
+            ('qrad_', overlay_params['quark_radius']),
+            ('tau_0', self.config['global']['tau_hydro']),
+            ('t_a', 1 if overlay_params['t_a'] else 0),
+            # ICCING always reads TB<N>.dat (Q_s comes from T_B) and accepts only t_b 1
+            ('t_b', 1),
+            ('background_attractor_file', paths['background_attractor']),
+            ('greens_functions_file', paths['greens_functions']),
+            # background_points has no effect in ICCING and is not passed
+            ('greens_functions_points', overlay_params['greens_functions_points']),
+            ('greens_functions_chuncks', overlay_params['greens_functions_chunks']),
+            ('c_infinity', overlay_params['c_infinity']),
+            ('eta_over_s', overlay_params['eta_over_s']),
+            ('tau_hydro', self.config['global']['tau_hydro']),
+        ]
+        if overlay_params.get('max_charge_to_energy') is not None:
+            settings.append(('max_charge_to_energy', overlay_params['max_charge_to_energy']))
+        with open(config_file_path, 'w') as f:
+            for name, value in settings:
+                f.write(f"{name} {iccing_token(value)}\n")
     
         print(f"ICCING config file created at {config_file_path}")
         return config_file_path

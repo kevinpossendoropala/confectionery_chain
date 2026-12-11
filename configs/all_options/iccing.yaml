@@ -36,7 +36,7 @@ input:
       eccentricity_type: COM  # Eccentricity type.
       greens_evolution: 0  # Enable or disable greens evolution (0 for false, 1 for true).
       t_a: 0  # Flag to include t_a contribution (0 for false, 1 for true).
-      t_b: 1  # Flag to include t_b contribution (0 for false, 1 for true).
+      t_b: 1  # ICCING always reads TB<N>.dat (the saturation scale comes from T_B); only 1 is accepted. | options: [1]
       trento_normalization: 1  # Normalization factor for TRENTo.
       alpha_s: 0.3  # Strong coupling constant alpha_s.
       kappa: 1  # Kappa parameter in GeV.
@@ -49,7 +49,8 @@ input:
       lambda: 1  # Lambda parameter.
       lambda_bym: 0.001  # Lambda/m parameter.
       perturbative_regime: 0.9  # Perturbative regime parameter.
-      background_points: 10146  # Number of background points.
+      background_points: 10146  # No effect in ICCING; not passed to it.
+      # max_charge_to_energy: 0  # Largest |charge density|/energy density (1/GeV) a quark pair may leave in a cell; 0: no limit. Unset: ICCING's default (0). | [no schema default: the module's default applies]
       greens_functions_points: 128  # Number of Greens function points.
       greens_functions_chunks: 400  # Number of Greens function chunks.
       c_infinity: 0.8846609  # Value of c_infinity.
