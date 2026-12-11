@@ -3,7 +3,14 @@ set -euo pipefail
 
 # Repo root = parent of the setup/ directory this file lives in
 CHAIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-export WORKDIR="${WORKDIR:-$CHAIN_ROOT}"
+# WORKDIR is always the checkout this file belongs to. A WORKDIR exported by the shell or
+# stored in a conda env (older setup/env.sh did that) would make these scripts act on
+# another checkout, so it is ignored.
+if [[ -n "${WORKDIR:-}" && "$WORKDIR" != "$CHAIN_ROOT" ]]; then
+  printf '\033[1;33m[chain] WARNING:\033[0m ignoring WORKDIR=%s from the environment; using %s\n' \
+    "$WORKDIR" "$CHAIN_ROOT" >&2
+fi
+export WORKDIR="$CHAIN_ROOT"
 export JOBS="${CHAIN_JOBS:-$(nproc 2>/dev/null || echo 8)}"
 
 log()  { printf '\033[1;34m[chain]\033[0m %s\n' "$*"; }

@@ -4,6 +4,8 @@ channels:
 dependencies:
   # Python and scientific libraries
   - python=3.10
+  - numpy
+  - pyyaml
   - h5py
   - scipy
   - matplotlib
@@ -17,20 +19,22 @@ dependencies:
   - parallel
   - gxx=13.3.0  # Compiler
   - gcc=13.3.0
+  - gfortran=13.3.0  # AMPT
   - openmpi
   - hdf5
   - zlib
   - doxygen
-  - gsl=2.7.1
-  - cmake
+  - gsl=2.7  # 2.7.1 is not on conda-forge
+  - cmake>=3.24,<4  # some modules still declare cmake_minimum_required < 3.5
   - eigen=3.4.0
-  - yaml-cpp
+  - yaml-cpp>=0.8
+  - sqlite  # qvector_analysis
   
   # Boost (specific version)
   - boost=1.78.0
   - boost-cpp=1.78.0
   
   # ROOT (no GUI/display dependencies needed)
-  - root_base
+  - root_base=6.32
   - ca-certificates
   - openssl
