@@ -5,6 +5,17 @@ from stages.afterburner import Afterburner
 from utils.db import insert_afterburner
 import subprocess
 
+
+def remove_smash_leftovers(output_basedir, output_dir):
+    """Remove the tabulations SMASH writes beside its output and the copy of its config.
+
+    (Until 2026-12 this was os.system("rm -rf ...") with the paths unquoted, so a path
+    with a space removed other files.)"""
+    shutil.rmtree(os.path.join(output_basedir, 'tabulations'), ignore_errors=True)
+    config_copy = os.path.join(output_dir, 'config.yaml')
+    if os.path.isfile(config_copy):
+        os.remove(config_copy)
+
 class SMASHAfterburner(Afterburner):
     def __init__(self, config, db_connection):
         self.config = config
@@ -190,10 +201,7 @@ class SMASHAfterburner(Afterburner):
         subprocess.run(command, check=True)
 
         print(f"SMASH afterburner completed for event {event_id}.")
-        #remove the tabulations generated in the output basedir
-        os.system(f"rm -rf {output_basedir}/tabulations")
-        #remove copied config file from output dir
-        os.system(f"rm -rf {output_dir}/config.yaml")
+        remove_smash_leftovers(output_basedir, output_dir)
 
         # persist the FINAL post-SMASH particle list (HepMC tree root) to the top-level
         # output dir so it survives end-of-run cleanup. This is the post-decay hadron

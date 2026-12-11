@@ -38,7 +38,12 @@ class AfterdecaysAfterburner(Afterburner):
                 path = os.path.join(self.config['global']['output'], f"event_{event_id}", "analytical")
                 self.config['input']['afterburner']['parameters']['path_to_spectra_corrected'] = os.path.join(path, "corrected_spectra.dat")
                 self.config['input']['afterburner']['parameters']['path_to_spectra_uncorrected'] = os.path.join(path, "uncorrected_spectra.dat")
-                
+        elif 'path_to_spectra_corrected' not in p:
+            # One spectra file given in the config: it is used whatever use_corrected says.
+            # (Until 2026-12 a given path_to_spectra stopped the stage with a KeyError.)
+            p['path_to_spectra_corrected'] = p['path_to_spectra']
+            p['path_to_spectra_uncorrected'] = p['path_to_spectra']
+
         # Default output path
         if p.get('path_to_output', 'default') == 'default':
             #create afterdecays folder
