@@ -34,12 +34,12 @@ input:
         # species: ""  # Species of the second ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /projects/bbkr/kpala/nuclear_configs/Ne_config.hdf) read via TRENTo's ManualNucleus. | [no schema default: the module's default applies]
       fluctuation: 1.6  # Fluctuation parameter for TRENTo.
       number-events: 1  # Number of events to be simulated in TRENTo.
-      entropy-dict-dir: default  # Path to the entropy dictionary directory.
+      entropy-dict-dir: default  # Entropy dictionary for centrality selection (needed when centrality-min or centrality-max is not negative; a relative path is taken from global.basedir). The chain ships misc/PbPb_5020_sigma0d30_3M.dat, for Pb+Pb at 5.02 TeV with nucleon-width 0.3.
       quiet: false  # Suppress output if true.
       no-header: false  # Do not write headers to output files if true.
       ncoll: false  # Flag to include binary collisions in the output.
       sparse-output: true  # Use sparse output format for generated events.
-      output-format: true  # Use HDF5 or both text and HDF5 formats for output.
+      output-format: false  # Also write an HDF5 file (<output>.hdf5) beside the text files. TRENTo refuses to overwrite it, so a rerun of the event fails while it exists. The chain reads only the text files.
       reduced-thickness: 0.0  # Reduced thickness parameter in TRENTo.
       fluctuation-type: Gamma  # Fluctuation distribution type (Gamma or LogNormal). | options: [Gamma, LogNormal]
       nucleon-width: 0.3  # Gaussian nucleon width.

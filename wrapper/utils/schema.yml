@@ -140,7 +140,7 @@ properties:
                     entropy-dict-dir:
                       type: string
                       default: "default"
-                      description: "Path to the entropy dictionary directory."
+                      description: "Entropy dictionary for centrality selection (needed when centrality-min or centrality-max is not negative; a relative path is taken from global.basedir). The chain ships misc/PbPb_5020_sigma0d30_3M.dat, for Pb+Pb at 5.02 TeV with nucleon-width 0.3."
                     quiet:
                       type: boolean
                       default: false
@@ -159,8 +159,8 @@ properties:
                       description: "Use sparse output format for generated events."
                     output-format:
                       type: boolean
-                      default: true
-                      description: "Use HDF5 or both text and HDF5 formats for output."
+                      default: false
+                      description: "Also write an HDF5 file (<output>.hdf5) beside the text files. TRENTo refuses to overwrite it, so a rerun of the event fails while it exists. The chain reads only the text files."
                     reduced-thickness:
                       type: number
                       default: 0.0

@@ -132,6 +132,23 @@ def save_sparse_trento_file(path: str, grid_dict: dict, event_num: int = 0,
                     x = xmin + ix * dxy
                     f.write(f"{y} {x} {val}\n")   # row (y) first, as TRENTo writes
 
+SHIPPED_ENTROPY_DICT = os.path.join('misc', 'PbPb_5020_sigma0d30_3M.dat')
+
+
+def centrality_requested(params):
+    """TRENTo selects a centrality class unless centrality-min and -max are both negative."""
+    return not (params['centrality-min'] < 0 and params['centrality-max'] < 0)
+
+
+def entropy_dict_path(params, basedir):
+    """The entropy dictionary as TRENTo must see it: a relative path is taken from basedir
+    (TRENTo runs in the event directory). 'default' means none."""
+    path = params['entropy-dict-dir']
+    if path == 'default' or os.path.isabs(path):
+        return path
+    return os.path.join(basedir, path)
+
+
 class TrentoInitialCondition(InitialCondition):
     def validate(self):
         """Perform validation specific to TRENTo if it's enabled."""
@@ -147,18 +164,23 @@ class TrentoInitialCondition(InitialCondition):
             self.config['global']['grid']['step_eta'] = 0
 
 
-        #check for entropy dict
-        if self.config['input']['initial_conditions']['parameters']['entropy-dict-dir'] == 'default':
-            #check if centrality min and max are positive
-            if self.config['input']['initial_conditions']['parameters']['centrality-min'] > 0 or self.config['input']['initial_conditions']['parameters']['centrality-max'] > 0:
-                #warn and then set them to negative to generate random centrality
-                self.config['input']['initial_conditions']['parameters']['centrality-min'] = -1
-                self.config['input']['initial_conditions']['parameters']['centrality-max'] = -10
-                print("Warning: Centrality min and max are positive, but no entropy dict provided. Setting them to negative to generate random centrality.")
-            else:
-                self.config['input']['initial_conditions']['parameters']['entropy-dict-dir'] = os.path.join(self.config['global']['basedir'], 'misc', 'PbPb_5020_sigma0d30_3M.dat')
-                print("Warning: No entropy dict provided, using default PbPb_5020_sigma0d30_3M.dat.")
-                
+        # A centrality class needs an entropy dictionary. Until 2026-12 the chain reset the
+        # class to minimum bias when none was given, so such a config never ran the class
+        # it asked for; now it stops.
+        params = self.config['input']['initial_conditions']['parameters']
+        if centrality_requested(params):
+            if params['entropy-dict-dir'] == 'default':
+                raise ValueError(
+                    f"TRENTo: centrality-min = {params['centrality-min']} and centrality-max = "
+                    f"{params['centrality-max']} select a centrality class, which needs an entropy "
+                    "dictionary, but entropy-dict-dir is not set. Set it (the chain ships "
+                    f"{SHIPPED_ENTROPY_DICT}, for Pb+Pb at 5.02 TeV with nucleon-width 0.3; a "
+                    "relative path is taken from global.basedir), or set both centrality-min and "
+                    "centrality-max negative for minimum bias between b-min and b-max.")
+            path = entropy_dict_path(params, self.config['global']['basedir'])
+            if not os.path.isfile(path):
+                raise ValueError(f"TRENTo: entropy-dict-dir {path} is not a file.")
+
 
         print("Base validation for TRENTo completed.")
 
@@ -178,13 +200,16 @@ class TrentoInitialCondition(InitialCondition):
             raise ValueError("create_temp_config should only be called when TRENTo is the active IC.")
 
         params = self.config['input']['initial_conditions']['parameters']
-        #outputdir + event_(event_id) + /trento, sum the strings 
-        output_dir = os.path.join(self.config['global']['output'], "event_" + str(event_id), 'trento')
-        os.makedirs(output_dir, exist_ok=True)
+        event_dir = os.path.join(self.config['global']['output'], "event_" + str(event_id))
+        os.makedirs(os.path.join(event_dir, 'trento'), exist_ok=True)
 
-        #check for freeestreaming
+        # TRENTo runs in the event directory (see run) and gets its output path relative to
+        # it: TRENTo treats any output path containing ".h" as an HDF5 file and then writes
+        # no text files, so an absolute path through a directory such as "runs.hydro" would
+        # lose the output.
+        output_dir = 'trento'
         if self.config['input'].get('preequilibrium', {}).get('type') == 'freestreaming':
-            output_dir = os.path.join(self.config['global']['output'], "event_" + str(event_id), 'trento', 'ic.hdf')
+            output_dir = os.path.join('trento', 'ic.hdf')
 
         config_dir = os.path.join(self.config['global']['output'], "event_" + str(event_id), 'configs')
         os.makedirs(config_dir, exist_ok=True)
@@ -198,7 +223,7 @@ class TrentoInitialCondition(InitialCondition):
             f.write(f"projectile = {params['ion_A']['species']}\n")
             f.write(f"projectile = {params['ion_B']['species']}\n")  # Fixed duplicate "projectile"
             f.write(f"number-events = {params['number-events']}\n")
-            f.write(f"entropy-dict-dir = {params['entropy-dict-dir']}\n")
+            f.write(f"entropy-dict-dir = {entropy_dict_path(params, self.config['global']['basedir'])}\n")
             f.write(f"output = {output_dir}\n")
             f.write(f"quiet = {str(params['quiet']).lower()}\n")
             f.write(f"no-header = {str(params['no-header']).lower()}\n")
@@ -240,7 +265,8 @@ class TrentoInitialCondition(InitialCondition):
             return
 
         seed = self.generate_seed()
-        config_file_path = self.create_temp_config(seed, event_id)
+        # absolute: TRENTo runs in the event directory
+        config_file_path = os.path.abspath(self.create_temp_config(seed, event_id))
         tmp_trento_dir = os.path.join(self.config['global']['tmp'], "event_" + str(event_id), 'trento')
         output_file = os.path.join(os.path.dirname(tmp_trento_dir), f'trento_output_{event_id}.txt')
 
@@ -248,9 +274,10 @@ class TrentoInitialCondition(InitialCondition):
         # trento executable from basedir
         trento_executable = self.config['global']['basedir'] + '/models/trento/build/src/trento'
         print(f"Running: {trento_executable} -c {config_file_path} > {output_file}")
+        event_dir = os.path.join(self.config['global']['output'], "event_" + str(event_id))
         with open(output_file, 'w') as f:
             result = subprocess.run([trento_executable, '-c', config_file_path],
-                                    stdout=f, stderr=subprocess.STDOUT)
+                                    stdout=f, stderr=subprocess.STDOUT, cwd=event_dir)
         if result.returncode != 0:
             with open(output_file) as f:
                 tail = f.read()[-2000:]

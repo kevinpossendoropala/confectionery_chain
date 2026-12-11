@@ -40,8 +40,10 @@ input:
       ion_B: {species: Pb}
       nucleon-width: 0.5
       constit-width: 0.5
-      centrality-min: 0.0
-      centrality-max: 5.0
+      # Minimum bias: no entropy dictionary for nucleon-width 0.5 ships with the chain.
+      # (Until 2026-12 this said 0-5%, and the chain silently ran minimum bias instead.)
+      centrality-min: -1
+      centrality-max: -10
       ncoll: true             # REQUIRED for jet vertex sampling -> writes ncoll_list0.dat
 
   overlay:
