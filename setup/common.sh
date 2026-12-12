@@ -1,4 +1,5 @@
 # Shared helpers for chain setup scripts. Source this; do not execute.
+# shellcheck shell=bash
 set -euo pipefail
 
 # Repo root = parent of the setup/ directory this file lives in

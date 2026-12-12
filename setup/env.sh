@@ -7,6 +7,12 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 # this script stored them; they are removed from the env here.
 require_conda
 
+if ! command -v conda >/dev/null 2>&1; then
+  warn "no 'conda' command (micromamba?): the variables are not stored in the env;" \
+       "the chain's scripts set them themselves (setup/common.sh)"
+  exit 0
+fi
+
 log "persisting environment variables into conda env at $PREFIX"
 conda env config vars unset WORKDIR SMASH_DIR >/dev/null 2>&1 || true
 conda env config vars set \
