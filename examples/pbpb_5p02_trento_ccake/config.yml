@@ -33,10 +33,14 @@ input:
       ion_B: {species: Pb}
       nucleon-width: 0.5
       constit-width: 0.5
-      # Minimum bias: no entropy dictionary for nucleon-width 0.5 ships with the chain.
-      # (Until 2026-12 this said 0-5%, and the chain silently ran minimum bias instead.)
+      # 0-5% by impact parameter: b < 3.5 fm = sqrt(0.05 sigma_PbPb / pi), sigma_PbPb = 7.7 b.
+      # 0-5% by entropy needs an entropy dictionary for nucleon-width 0.5, which the chain
+      # does not ship. (Until 2026-12 this asked for 0-5% by entropy and the chain silently
+      # ran minimum bias; a peripheral event can leave no cell above energy_cutoff.)
       centrality-min: -1
       centrality-max: -10
+      b-min: 0.0
+      b-max: 3.5
 
   overlay:
     type: none

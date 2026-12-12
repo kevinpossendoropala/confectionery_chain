@@ -12,7 +12,9 @@ what changes for someone running the chain.
   `pbpb_5p02_trento_iccing` example now uses the shipped dictionary
   (`misc/PbPb_5020_sigma0d30_3M.dat`) and really runs 0-5%. `pbpb_5p02_trento_ccake` and
   `pbpb_5p02_trento_jets` (nucleon width 0.5, for which no dictionary exists) always ran
-  minimum bias; they now say so (`-1`/`-10`).
+  minimum bias, and a peripheral event can leave no cell above `energy_cutoff`, so the run
+  stops at particlization. They, and the new `pbpb_5p02_trento_wvt`, now select 0-5% by
+  impact parameter (`b-max: 3.5` fm, the geometric 0-5% of Pb+Pb).
 - **ICCING ran every input event for each chain event** (`last_event` was the number of
   events minus 1). It now runs one event. ICCING main also has a CMake build and honours
   its seed, so ICCING outputs differ from the old pin.
