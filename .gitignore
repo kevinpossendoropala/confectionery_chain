@@ -18,7 +18,16 @@ wrapper/external_packages/*
 
 # Build artifacts
 *.o
+*~
 utils/sample_dijets/sample_dijets
+utils/fragment_jets/fragment_jets
+models/analytical_cooperfrye/fo
+models/analytical_cooperfrye/decays/reso
+models/analytical_cooperfrye/vns/fo
+models/analytical_cooperfrye/vns_original/fo
+# SLURM job logs
+*.o[0-9][0-9][0-9][0-9]*
+*.e[0-9][0-9][0-9][0-9]*
 
 # CCAKE/AMPTGenesis write a debug.root relative to the wrapper's CWD (the
 # repo root, per the README quickstart) rather than the per-event output dir
