@@ -1,4 +1,4 @@
-# test_chain
+# confectionery_chain
 
 Orchestrates a heavy-ion collision simulation chain — initial condition,
 overlay, preequilibrium, hydrodynamics, particlization, afterburner, and
@@ -19,21 +19,21 @@ the chain there (e.g. to restart from an existing freeze-out surface). See
 | Module | Role | Repo | Branch |
 |---|---|---|---|
 | [AMPT](models/AMPT) | initial condition (heavy-ion transport) | the-nuclear-confectionery/AMPT | main |
-| [trento](models/trento) | initial condition (entropy deposition) | the-nuclear-confectionery/trento | cpp |
-| [AMPTGenesis](models/AMPTGenesis) | overlay (AMPT parton smearing -> hydro grid) | USPHydro/AMPTGenesis | cartesian |
-| [ICCING](models/ICCING) | overlay (initial-state charge fluctuations) | the-nuclear-confectionery/ICCING | cpp_fix |
-| [freestream](models/freestream) | preequilibrium (free streaming) | Duke-QCD/freestream | (vendored, unpinned) |
-| [CCAKE](models/CCAKE) | hydrodynamics (viscous SPH, BSQ charges, jets) | the-nuclear-confectionery/CCAKE | main |
-| [iS3D](models/iS3D) | particlization (Cooper-Frye sampling) | the-nuclear-confectionery/iS3D | master |
+| [trento](models/trento) | initial condition (entropy deposition) | the-nuclear-confectionery/trento | main |
+| [AMPTGenesis](models/AMPTGenesis) | overlay (AMPT partons smeared onto the hydro grid) | the-nuclear-confectionery/AMPTGenesis | main |
+| [ICCING](models/ICCING) | overlay (initial-state charge fluctuations) | the-nuclear-confectionery/ICCING | main |
+| [freestream](models/freestream) | preequilibrium (free streaming) | Duke-QCD/freestream | pinned commit |
+| [CCAKE](models/CCAKE) | hydrodynamics (viscous SPH, BSQ charges, jets; adaptive smoothing length, WVT glass) | the-nuclear-confectionery/CCAKE | main |
 | [BQSSampler](models/BQSSampler) | particlization (BSQ Cooper-Frye sampling) | the-nuclear-confectionery/BQSSampler | main |
 | [analytical_cooperfrye](models/analytical_cooperfrye) | particlization (analytic spectra) | in-tree | — |
 | [smash](models/smash) | afterburner (hadronic transport / decays) | the-nuclear-confectionery/smash | main |
 | [decays](models/decays) | afterburner (resonance decays only) | the-nuclear-confectionery/decays | nuc |
 | [qvector_writter](models/qvector_writter) | analysis (flow harmonics) | the-nuclear-confectionery/qvector_writter | main |
-| [qvector_analysis](analysis/qvector_analysis) | analysis (Q-vector post-processing) | the-nuclear-confectionery/qvector_analysis | main |
+| [qvector_analysis](analysis/qvector_analysis) | analysis (Q-vector post-processing) | the-nuclear-confectionery/qvector_analysis | overhaul-with-centrality |
 | [sample_dijets](utils/sample_dijets) | jet sampling for CCAKE initial conditions | in-tree | — |
+| [fragment_jets](utils/fragment_jets) | PYTHIA 8 fragmentation of the partons CCAKE evolved | in-tree | — |
 
-All submodules are pinned to a specific commit, recorded in `test_chain`'s own
+All submodules are pinned to a specific commit, recorded in this repository's
 git history — `./chain status` shows pinned vs. checked-out vs. remote-tip
 commits for each. Local modifications inside a submodule are never touched by
 `./chain`; it warns and skips instead of overwriting your work.
@@ -41,8 +41,8 @@ commits for each. Local modifications inside a submodule are never touched by
 ## Quickstart
 
 ```sh
-git clone git@github.com:the-nuclear-confectionery/test_chain.git
-cd test_chain
+git clone https://github.com/the-nuclear-confectionery/confectionery_chain.git
+cd confectionery_chain
 
 conda env create -f environment.yaml   # creates env "ctop" (or activate your own)
 conda activate ctop
@@ -69,7 +69,7 @@ python wrapper/main.py 0 my_run.db examples/auau_19p6_ampt_full/config.yml
 - Run metadata (stage types, seeds, centrality) goes in `my_run.db` (SQLite,
   created if missing).
 - A `provenance.yml` is written into each event's output directory recording
-  the exact commit of test_chain and every submodule, plus the fully-resolved
+  the exact commit of this repository and every submodule, plus the fully-resolved
   config — so any result stays traceable after later `./chain update`s.
 
 For many events on SLURM, see `scripts/` and `scripts/submit_from_surfaces.sh`.
@@ -83,7 +83,7 @@ compatibility) with idempotent, individually rerunnable pieces:
 ./chain install              # everything: deps, all modules, tables
 ./chain rebuild ccake         # wipe and rebuild one module
 ./chain update ccake --latest # fetch a module's branch tip (skips dirty ones)
-./chain update --all          # sync every submodule to test_chain's pinned commit
+./chain update --all          # sync every submodule to its pinned commit
 ./chain status                # pinned vs. checked-out vs. dirty, per module
 ./chain status --remote       # also fetch and show each branch's remote tip
 ./chain doctor                # environment, dependency, and build sanity checks
@@ -107,11 +107,14 @@ tests/<tier>` directly):
 
 - **T0** — schema-validate every example and test config, plus golden-file
   unit tests of the pure format converters (dijets CSV -> CCAKE jets file,
-  AMPT input-card writer, ...). Seconds, no builds required. Runs in CI on
-  every push/PR (`.github/workflows/t0.yml`).
+  AMPT input-card writer, the config each stage writes for its module, ...).
+  Seconds, no builds required. Runs in CI on every pull request, with lint
+  (`.github/workflows/ci.yml`; the check to require is "CI result").
 - **T1** — tiny-grid smoke chains (`tests/t1/configs/`) exercising the full
   AMPT, jets, and TRENTo+ICCING pipelines end to end, asserting each stage's
-  declared outputs exist. Minutes; needs `./chain install`.
+  declared outputs exist. Minutes; needs `./chain install`. Runs nightly in CI
+  after a full `./chain install` (`.github/workflows/chain.yml`), and on pull
+  requests that touch `setup/`, `wrapper/`, the module pins or `tests/t1/`.
 - **T2** — physics validation: CCAKE's viscous evolution checked against the
   semi-analytic Gubser solution (`tests/t2/gubser/`), conserved-charge and
   entropy monitoring on a real AMPT event (`tests/t2/test_conservation.py`),
@@ -135,7 +138,7 @@ input:
       pt_max: 200.0
     hydro:
       jets:
-        type: full
+        type: BBMG
 ```
 
 See [utils/sample_dijets/README.md](utils/sample_dijets/README.md) for the
@@ -162,6 +165,18 @@ See [utils/fragment_jets/README.md](utils/fragment_jets/README.md) for the colou
 treatment, hadron attribution, formation points, and output columns. Build the
 tool with `./chain rebuild fragment_jets`.
 
+## Adaptive smoothing length and the WVT glass
+
+CCAKE can give each SPH particle its own smoothing length
+(`parameters.smoothing_length_mode: adaptive`) and can resample a gridded initial
+condition onto a glass whose particles are placed by density
+(`initial_conditions.wvt`). See
+[examples/pbpb_5p02_trento_wvt](examples/pbpb_5p02_trento_wvt/) and
+[examples/auau_19p6_ampt_wvt](examples/auau_19p6_ampt_wvt/); every option is listed in
+[configs/all_options/ccake.yaml](configs/all_options/ccake.yaml). The glass is made from
+the whole source and CCAKE's `energy_cutoff` is applied afterwards, so with the glass on
+AMPTGenesis writes every cell above 1e-6 GeV/fm^3 unless `energy_density_cutoff` is set.
+
 ## Repository layout
 
 ```
@@ -175,8 +190,12 @@ configs/all_options/    per-module reference configs: every flag, from the schem
 examples/               curated, validated end-to-end chain configurations (runs)
 tests/                  T0/T1/T2 validation suite
 utils/sample_dijets/    dijet sampler for jet-embedded initial conditions
+utils/fragment_jets/    PYTHIA 8 fragmentation of the jet partons after CCAKE
 models/, analysis/      git submodules (see the module table above)
 scripts/                SLURM batch helpers
+ci/                     helpers for the CI workflows (.github/workflows/)
+docs/                   KNOWN_ISSUES.md
+CHANGELOG.md            what changed, release by release
 ```
 
 ## Troubleshooting

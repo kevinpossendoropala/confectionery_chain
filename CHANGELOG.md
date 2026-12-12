@@ -1,0 +1,113 @@
+# Changelog
+
+## v2 (unreleased)
+
+Every module now comes from its `main`, with its own tests and CI. This section lists
+what changes for someone running the chain.
+
+### Results that change
+
+- **TRENTo centrality.** A centrality class without `entropy-dict-dir` used to fall back to
+  minimum bias without a word; the chain now stops with an error. The
+  `pbpb_5p02_trento_iccing` example now uses the shipped dictionary
+  (`misc/PbPb_5020_sigma0d30_3M.dat`) and really runs 0-5%. `pbpb_5p02_trento_ccake` and
+  `pbpb_5p02_trento_jets` (nucleon width 0.5, for which no dictionary exists) always ran
+  minimum bias; they now say so (`-1`/`-10`).
+- **ICCING ran every input event for each chain event** (`last_event` was the number of
+  events minus 1). It now runs one event. ICCING main also has a CMake build and honours
+  its seed, so ICCING outputs differ from the old pin.
+- **AMPTGenesis** main defaults to `milne_momentum: grid`; the old pin always used
+  `parton`. The AMPT examples and tiny configs set `milne_momentum: parton`, the convention
+  in which K = 1.44 was calibrated. `sample_radius` is now in units of 2 sigma (default 1;
+  it was sigma, default 2). AMPTGenesis main also fixes several bugs of the old pin
+  (u/d charges, the initial bulk column, `debug.root` always written).
+- **The T2 Gubser check** asked for shear `relaxation_mode: gubser`; CCAKE's value is
+  `Gubser`, so the check never used the Gubser relaxation time. It now does; its
+  tolerances are unchanged and it has to be rerun.
+- **CCAKE** main: 4x neighbour grid (the chain's patch, now upstream), the adaptive
+  smoothing length and the WVT glass (off by default), and the fixes listed in CCAKE's
+  history. In constant mode the CCAKE physics checks reproduce their references to
+  round-off.
+
+### Configuration
+
+- New CCAKE keys, passed on whenever they are set: `initial_conditions.wvt`,
+  `initial_conditions.freezein`, the kernel family (`kernel_type`, `kernel_correction`),
+  `smoothing_length_mode`, `neighbor_backend`, `variable_h_conservation`, `eta_h`,
+  `eta_h_eta`, `h_min`, `h_max`, the new shear, bulk, diffusion and source modes and
+  parameters. Keys without a schema default are left to CCAKE's own default. Until now the
+  wrapper wrote a fixed list of keys and dropped every other one without a word.
+- CCAKE: `critical_scaling_enabled` (with `critical_scaling_local_xi0`,
+  `critical_scaling_max`) replaces `critical_scaling_bulk`, which CCAKE never read; setting
+  the key CCAKE reads had no effect before (KNOWN_ISSUES #3). `particlization.type` is
+  gone (freeze-out is always at constant energy density; CCAKE ignored it).
+- With the WVT glass on, AMPTGenesis writes every cell above 1e-6 GeV/fm^3 unless
+  `energy_density_cutoff` is set: CCAKE makes the glass from the whole source and applies
+  `energy_cutoff` afterwards. The glass on ICCING initial conditions is refused before the
+  chain starts (CCAKE would abort).
+- ICCING: `max_charge_to_energy` (passed only when set); `t_b` accepts only 1;
+  `background_points` has no effect in ICCING and is no longer passed; values with spaces
+  are quoted as ICCING reads them.
+- AMPTGenesis: `milne_momentum`, `eta_deposit_center`, `input.test_particles`,
+  `output.debug_root`.
+- AMPT: the optional `ithick` line (finite nuclear thickness in the string
+  initialisation), written only when set.
+- BQSSampler: the keys it never read are gone (`chemical_potentials`,
+  `charge_to_baryon_ratio`, `vdw_*`, `bsq_constraints`, `charge_to_baryon`,
+  `qvdw_table_cache`); new `sample_negative`, `negative_output_file`,
+  `skip_negative_udsigma`, `delta_f_charges`, and for `hrg_model: qvdw` the table keys
+  (`qvdw_table` is required and checked).
+- TRENTo: `output-format` defaults to false (with true, TRENTo also writes an HDF5 file it
+  refuses to overwrite on the next event); TRENTo runs in the event folder.
+- Relative paths: the TRENTo entropy dictionary, `freezein.input_file` and
+  `sigmaB_table_path` are read against `global.basedir`; `wvt.output_file` is written in
+  the event's `ccake` folder.
+- `configs/all_options/`: keys without a schema default are written commented out, so the
+  reference configs set nothing a module did not choose.
+
+### Fixes
+
+- afterdecays raised `KeyError: 'path_to_spectra_uncorrected'` when only
+  `path_to_spectra` was given.
+- The analytical Cooper-Frye stage did not notice when its program failed.
+- The SMASH stage removed its leftovers with an unquoted `rm -rf` through the shell.
+- Free-streaming handoff to CCAKE and the TRENTo frame (x and y, cell centres); see
+  KNOWN_ISSUES #2 and #4.
+- Setup refuses the conda `base` env, and never acts on another checkout through a
+  `WORKDIR` stored in the env.
+
+### New
+
+- Examples `pbpb_5p02_trento_wvt` and `auau_19p6_ampt_wvt` (WVT glass and adaptive
+  smoothing length), `restart_from_external_trento`.
+- `utils/fragment_jets`: PYTHIA 8 fragmentation of the jet partons after CCAKE, merged into
+  the SMASH input.
+- TRENTo binary collisions as a dijet vertex source.
+- `provenance.yml` in every event folder.
+
+### Installation
+
+- `environment.yaml` installs as is (gsl 2.7, gfortran, sqlite, CMake 3, ROOT 6.32).
+- Cabana 0.8.0 with CCAKE's neighbour-list patch, as in CCAKE's own CI.
+- Submodule URLs are HTTPS, so no GitHub SSH key is needed.
+- The SLURM scripts carry no personal account or env; `submit_chain_ampt.sh` is now
+  `scripts/submit_from_surfaces.sh` and needs its folders set.
+- The scripts export `PYTHONNOUSERSITE=1`, so packages in `~/.local` cannot shadow the
+  env's.
+
+### Tests and CI
+
+- T0 covers the config each stage writes for its module (TRENTo, ICCING, AMPT,
+  AMPTGenesis, CCAKE, BQSSampler, the afterburners); every fix above has a test that
+  failed before it.
+- `ci.yml`: T0 and lint on every pull request; "CI result" is the check to require.
+- `chain.yml`: the whole chain built with `./chain install` and the tiny T1 chains,
+  nightly and on pull requests that touch the installation, the wrapper or the pins.
+- T2 data folders default to `tests/t2/data/` (`CHAIN_VGCC_DIR`,
+  `CHAIN_GOLD_SURFACES_DIR` override).
+
+### Removed
+
+- iS3D (stage file and SMASH branch), the build products and job logs that were tracked
+  in `models/analytical_cooperfrye`, the retired patches (CCAKE jet final state,
+  BQSSampler config spaces).

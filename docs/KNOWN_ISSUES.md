@@ -159,3 +159,9 @@ different cells. This is why `pbpb_tiny.yml` moved from seed 8 to seed 1.
 
 **Real fix:** limit |ρ|/e where ICCING deposits charge into dilute cells, or
 make CCAKE's inverter drop or clip such particles instead of aborting.
+
+**Since v2:** ICCING main has `max_charge_to_energy`, the largest |ρ|/e (1/GeV) a
+quark pair may leave in a cell, and the chain passes it on when it is set
+(`input.overlay.parameters.max_charge_to_energy`). Its default, 0, means no limit,
+so nothing changes unless it is set. Whether it removes these aborts, and what it
+does to the charge fluctuations, has not been measured.
