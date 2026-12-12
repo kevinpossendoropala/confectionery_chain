@@ -183,3 +183,32 @@ exists). The chain's CI does this before the T1 chains.
 
 **Real fix:** `fs::create_directories` in TRENTo.
 
+
+---
+
+## 7. TRENTo + ICCING Pb+Pb: CCAKE aborts at τ ≈ 12.8 fm/c with λ_ΠΠ on
+
+**Status:** open, yours to decide. **Severity:** the event aborts while the last fluid
+freezes out; `freeze_out.dat` is left empty. `pbpb_tiny` and the
+`pbpb_5p02_trento_iccing` example fail this way.
+
+On the `pbpb_tiny` event (2D, 0-5% Pb+Pb, bulk `cs2_dependent`), CCAKE runs normally
+until τ ≈ 12.7-13.2 fm/c, then one particle's entropy runs away, the EoS inversion
+finds no solution and CCAKE exits 148. With 40 ICCING seeds: 32 (ICCING 9234190) and
+31 (ICCING 5cfbb10) such aborts; ICCING is not involved.
+
+- CCAKE 0024421f (July, the chain's pin before v2) finishes these events; every CCAKE
+  from 3615e30f ("EoM fixes and closed-form BDNR causality check", 2026-10-20) on
+  aborts. Bisected with CCAKE built against both Cabana installs, so the build is not
+  the cause.
+- 3615e30f with the `src/eom_default.cpp` of its parent finishes them. That file's
+  change flips the sign of the λ_ΠΠ (shear → bulk) terms of the bulk equation and lets
+  M_bulk enter M_u.
+- The current CCAKE finishes them with `bulk.lambda_Pipi_mode: disabled`, and aborts
+  with the chain's default `default` (λ_ΠΠ = (8/5)(1/3 − c_s²) τ_Π on). Leaving the key
+  out of a bare CCAKE config also turns λ_ΠΠ on (`include/defaults.h` declares the
+  bulk mode defaults as `bool`).
+
+**Options:** find what makes the late evolution unstable with λ_ΠΠ on; turn λ_ΠΠ off
+by default in the chain (CCAKE's documented default); or cap `max_tau` (the aborts
+start at τ ≈ 11 fm/c here).
