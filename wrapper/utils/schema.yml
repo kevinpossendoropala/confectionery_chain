@@ -515,6 +515,10 @@ properties:
                       type: number
                       default: 0
                       description: "Flag for random orientation of reaction plane."
+                    ithick:
+                      type: integer
+                      enum: [0, 1]
+                      description: "Finite nuclear thickness in the string initialisation (string melting only, ISOFT 3/4/5): 1 produces each string where and when its parent nucleons meet. AMPT default 0 = standard AMPT. Written only when set."
 
 
       overlay:

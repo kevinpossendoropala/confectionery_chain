@@ -83,3 +83,4 @@ input:
       ishadow: 0  # Flag to enable users to modify shadowing.
       dshadow: 1.0  # Factor used to modify nuclear shadowing.
       iphirp: 0  # Flag for random orientation of reaction plane.
+      # ithick: 0  # Finite nuclear thickness in the string initialisation (string melting only, ISOFT 3/4/5): 1 produces each string where and when its parent nucleons meet. AMPT default 0 = standard AMPT. Written only when set. | options: [0, 1] | [no schema default: the module's default applies]

@@ -164,6 +164,9 @@ class AmptInitialCondition(InitialCondition):
             f.write(f"{params.get('ishadow')}\n")        # ishadow: flag for modifying shadowing
             f.write(f"{params.get('dshadow')}\n")       # dshadow: factor to modify nuclear shadowing
             f.write(f"{params.get('iphirp')}\n")          # iphirp: flag for random orientation of reaction plane
+            # ithick (optional last line; AMPT reads 0 when it is absent)
+            if params.get('ithick') is not None:
+                f.write(f"{params['ithick']}\n")
 
 
         print(f"AMPT config file created at {config_file_path}")
