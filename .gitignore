@@ -42,3 +42,6 @@ log*.dat
 tmp_*.yaml
 *_event_list.txt
 repro_jets_tiny/
+
+# T2 reference data (large; see tests/t2: CHAIN_VGCC_DIR, CHAIN_GOLD_SURFACES_DIR)
+tests/t2/data/

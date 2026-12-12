@@ -9,7 +9,7 @@ Viscous-Gubser-with-Conserved-Charges (VGCC) solution of
 
 Reference data (the VGCC IC + analytic profiles VGCC_tau=*.dat, EoS2 conformal,
 mu/T = 0.3) is NOT vendored (each file is ~9 MB). Point CHAIN_VGCC_DIR at the
-analytic-solutions folder of the VGCC repo:
+analytic-solutions folder of the VGCC repo (default: tests/t2/data/vgcc, ignored by git):
   <vgcc>/data/output/analytic_solutions/EoS2/mu_over_T_0.3
 The test skips if the data (or a CCAKE build) is absent.
 
@@ -31,10 +31,7 @@ import yaml
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 CCAKE_DIR = os.path.join(REPO, 'models', 'CCAKE')
 
-VGCC_DIR = os.environ.get(
-    'CHAIN_VGCC_DIR',
-    '/u/kpala/git_repos/viscous-gubser-with-conserved-charges/'
-    'data/output/analytic_solutions/EoS2/mu_over_T_0.3')
+VGCC_DIR = os.environ.get('CHAIN_VGCC_DIR', os.path.join(REPO, 'tests', 't2', 'data', 'vgcc'))
 
 DT = float(os.environ.get('CHAIN_GUBSER_DT', '0.001'))
 SNAPSHOT_EVERY = 0.1           # fm/c between system_state snapshots
@@ -74,17 +71,17 @@ def _ccake_config(ic_file):
         # conformal EoS is analytic -> online (on-the-fly) inversion, no table
         'eos': {'type': 'conformal', 'path': 'EoS/Houston',
                 'online_inverter_enabled': True},
-        'particlization': {'enabled': False, 'type': 'fixed_T', 'T': 150.0},
+        'particlization': {'enabled': False, 'T': 150.0},
         'hydro': {
             'baryon_charge_enabled': True,      # the point of this benchmark
             'strange_charge_enabled': True,
             'electric_charge_enabled': True,
             # Mirrors CCAKE's config_visc_gubser.yaml (the known-good VGCC run):
-            # 'gubser' shear relaxation (analytic tau_pi) + initial shear from the
+            # 'Gubser' shear relaxation (analytic tau_pi) + initial shear from the
             # IC, bulk off, and a (zero-kappa) diffusion block for the charges.
             'viscous_parameters': {
                 'shear': {'mode': 'constant', 'constant_eta_over_s': 0.20,
-                          'relaxation_mode': 'gubser', 'input_initial_shear': True,
+                          'relaxation_mode': 'Gubser', 'input_initial_shear': True,
                           'use_vorticity': False, 'delta_pipi_mode': 'default',
                           'tau_pipi_mode': 'disabled', 'lambda_piPi_mode': 'disabled',
                           'phi6_mode': 'disabled', 'phi7_mode': 'disabled'},

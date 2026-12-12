@@ -10,7 +10,8 @@ auau_freeze_out.dat and pbpb_freeze_out.dat.
 import os
 
 GOLD_DIR = os.environ.get('CHAIN_GOLD_SURFACES_DIR',
-                          '/work/hdd/bffs/kpala/gold_surfaces')
+                          os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data',
+                                       'gold_surfaces'))
 
 # Fixed seeds -> reproducible sampling/decays.
 BQS_SEED = 20260717
