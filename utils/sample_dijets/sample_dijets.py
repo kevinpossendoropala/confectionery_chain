@@ -13,7 +13,7 @@ Usage:
         --seed 42 \\
         --output dijets.csv
 
-PYTHIA is required for kinematics (`import pythia8`). On ctop10 ensure
+PYTHIA is required for kinematics (`import pythia8`). In the chain env (ctop) ensure
 PYTHONPATH points at the pythia8 install before running.
 """
 import argparse
@@ -235,7 +235,7 @@ def init_pythia(sqrts, pt_min, pt_max, seed):
         raise SystemExit(
             "pythia8 is not importable.\n"
             f"  underlying error: {exc}\n"
-            "On ctop10 set PYTHONPATH to the PYTHIA install, e.g.\n"
+            "In the chain env (ctop) set PYTHONPATH to the PYTHIA install, e.g.\n"
             "    export PYTHONPATH=/path/to/pythia8/lib:$PYTHONPATH"
         )
     p = pythia8.Pythia()

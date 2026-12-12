@@ -72,7 +72,7 @@ python wrapper/main.py 0 my_run.db examples/auau_19p6_ampt_full/config.yml
   the exact commit of test_chain and every submodule, plus the fully-resolved
   config — so any result stays traceable after later `./chain update`s.
 
-For many events on SLURM, see `scripts/` and `submit_chain_ampt.sh`.
+For many events on SLURM, see `scripts/` and `scripts/submit_from_surfaces.sh`.
 
 ## The `./chain` CLI
 

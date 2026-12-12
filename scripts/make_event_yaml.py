@@ -2,7 +2,7 @@
 """Generate a per-event chain config from a template by overriding a few
 top-level paths — the safe way to template a YAML config (parse + dump,
 rather than sed/grep on YAML text, which breaks silently on formatting
-changes). Used by submit_chain_ampt.sh for the AMPT-freeze-out-surface ->
+changes). Used by scripts/submit_from_surfaces.sh for the AMPT-freeze-out-surface ->
 particlization restart pattern; general enough for other partial-chain
 restarts (see examples/README.md).
 

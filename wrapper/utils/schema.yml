@@ -121,14 +121,14 @@ properties:
                       properties:
                         species:
                           type: string
-                          description: "Species of the first ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /projects/bbkr/kpala/nuclear_configs/O_config.hdf) read via TRENTo's ManualNucleus."
+                          description: "Species of the first ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /path/to/O_config.hdf) read via TRENTo's ManualNucleus."
                     ion_B:
                       type: object
                       additionalProperties: false
                       properties:
                         species:
                           type: string
-                          description: "Species of the second ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /projects/bbkr/kpala/nuclear_configs/Ne_config.hdf) read via TRENTo's ManualNucleus."
+                          description: "Species of the second ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /path/to/Ne_config.hdf) read via TRENTo's ManualNucleus."
                     fluctuation:
                       type: number
                       default: 1.6

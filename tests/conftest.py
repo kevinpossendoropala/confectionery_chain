@@ -89,7 +89,7 @@ def run_chain_event(config_path, workdir, event_id=0, timeout=5400):
     stdout/stderr are captured to <workdir>/chain.log for post-mortem. Caps
     BLAS/OpenMP threading to 1 — several modules (e.g. ICCING) size their
     thread pool off the host's core count, which oversubscribes when many
-    single-event smoke tests run back to back. submit_chain_ampt.sh applies
+    single-event smoke tests run back to back. scripts/submit_from_surfaces.sh applies
     the same cap in production for the same reason (many single-core SLURM
     tasks sharing a node).
     """

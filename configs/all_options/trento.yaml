@@ -29,9 +29,9 @@ input:
     parameters:
       keep_result: false  # If true, persist the CCAKE-format initial condition (ccake_ic.dat) to the top-level output dir so it survives end-of-run cleanup.
       # ion_A:
-        # species: ""  # Species of the first ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /projects/bbkr/kpala/nuclear_configs/O_config.hdf) read via TRENTo's ManualNucleus. | [no schema default: the module's default applies]
+        # species: ""  # Species of the first ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /path/to/O_config.hdf) read via TRENTo's ManualNucleus. | [no schema default: the module's default applies]
       # ion_B:
-        # species: ""  # Species of the second ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /projects/bbkr/kpala/nuclear_configs/Ne_config.hdf) read via TRENTo's ManualNucleus. | [no schema default: the module's default applies]
+        # species: ""  # Species of the second ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /path/to/Ne_config.hdf) read via TRENTo's ManualNucleus. | [no schema default: the module's default applies]
       fluctuation: 1.6  # Fluctuation parameter for TRENTo.
       number-events: 1  # Number of events to be simulated in TRENTo.
       entropy-dict-dir: default  # Entropy dictionary for centrality selection (needed when centrality-min or centrality-max is not negative; a relative path is taken from global.basedir). The chain ships misc/PbPb_5020_sigma0d30_3M.dat, for Pb+Pb at 5.02 TeV with nucleon-width 0.3.

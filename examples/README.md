@@ -54,7 +54,7 @@ supply — see the auau example.
    python wrapper/main.py <event_id> <database.db> <config.yml>
    ```
 
-4. For many events on SLURM, see `scripts/` and `submit_chain_ampt.sh`.
+4. For many events on SLURM, see `scripts/` and `scripts/submit_from_surfaces.sh`.
 
 ## Partial chains
 

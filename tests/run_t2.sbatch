@@ -5,7 +5,7 @@
 #
 #   sbatch tests/run_t2.sbatch
 #
-#SBATCH --account=bbkr-delta-cpu
+#SBATCH --account=YOUR_ACCOUNT     # sacctmgr show assoc user=$USER
 #SBATCH --partition=cpu
 #SBATCH --job-name=chain_t2
 #SBATCH --nodes=1
@@ -20,5 +20,6 @@ mkdir -p logs
 
 cd "${SLURM_SUBMIT_DIR:-$PWD}"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-8}"
+export PYTHONNOUSERSITE=1
 
 ./chain validate t2

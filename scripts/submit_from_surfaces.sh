@@ -1,5 +1,13 @@
 #!/bin/bash
-#SBATCH -A bffs-delta-cpu
+# Restart from existing freeze-out surfaces: particlization -> afterburner -> analysis for
+# every <SURFACES>/AMPT_evt*/freeze_out.dat, from a chain config template, without
+# re-running the initial conditions or hydro. Events run SLURM_NTASKS at a time.
+#
+#   mkdir -p logs
+#   CCAKE_YAML_TEMPLATE=my_config.yml CCAKE_AMPT_OUTPUT_BASE=/path/to/surfaces \
+#   CCAKE_OUTPUT_BASE=/path/for/results sbatch scripts/submit_from_surfaces.sh
+#
+#SBATCH -A YOUR_ACCOUNT
 #SBATCH --partition=cpu
 #SBATCH --time=6:30:00
 #SBATCH --nodes=1
@@ -13,13 +21,13 @@ set -uo pipefail
 mkdir -p logs
 
 # ---- user config ----
-PYTHON="${CCAKE_PYTHON:-/u/kpala/.conda/envs/ctop10/bin/python}"
-YAML_TEMPLATE="${CCAKE_YAML_TEMPLATE:-test6.yaml}"
+PYTHON="${CCAKE_PYTHON:-$HOME/.conda/envs/ctop/bin/python}"
+YAML_TEMPLATE="${CCAKE_YAML_TEMPLATE:?set CCAKE_YAML_TEMPLATE to the chain config template}"
 DB_FILE="auau4.db"
 PYTHON_SCRIPT="wrapper/main.py"
 
-AMPT_OUTPUT_BASE="${CCAKE_AMPT_OUTPUT_BASE:-/work/hdd/bbkr/kpala/paper_holo_noratio_nodiff/holo_noratio_cp1000_19p6}"
-OUTPUT_BASE="${CCAKE_OUTPUT_BASE:-/work/hdd/bbkr/kpala/paper_holo_noratio_nodiff/holo_noratio_cp1000_19p6}"
+AMPT_OUTPUT_BASE="${CCAKE_AMPT_OUTPUT_BASE:?set CCAKE_AMPT_OUTPUT_BASE to the folder holding AMPT_evt*/freeze_out.dat}"
+OUTPUT_BASE="${CCAKE_OUTPUT_BASE:?set CCAKE_OUTPUT_BASE to the results folder}"
 
 # the template's own tmp base, used to scope + clean up this job's scratch tree
 TEMPLATE_TMP_BASE="$("${PYTHON}" scripts/make_event_yaml.py "${YAML_TEMPLATE}" /dev/null)"
@@ -29,6 +37,7 @@ export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 export MKL_NUM_THREADS=1
 export NUMEXPR_NUM_THREADS=1
+export PYTHONNOUSERSITE=1    # ignore ~/.local packages
 
 LAUNCH_DELAY_SECONDS=0
 
@@ -116,7 +125,7 @@ wait
 rm -f test_AMPT_evt*_${SLURM_JOB_ID}.yaml
 
 # remove the job-level tmp directory (per-event subdirs already cleaned by main.py)
-rm -rf "${TEMPLATE_TMP_BASE}/${SLURM_JOB_ID}"
+[ -n "${TEMPLATE_TMP_BASE}" ] && rm -rf "${TEMPLATE_TMP_BASE:?}/${SLURM_JOB_ID}"
 
 echo "Done."
 echo "OK list:   ${OK_LIST}"

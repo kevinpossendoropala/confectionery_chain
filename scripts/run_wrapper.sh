@@ -5,7 +5,7 @@
 # Edit the SETTINGS block and the #SBATCH resources below, then:
 #     mkdir -p logs && sbatch scripts/run_wrapper.sh
 #
-#SBATCH --account=bffs-delta-cpu
+#SBATCH --account=YOUR_ACCOUNT     # sacctmgr show assoc user=$USER
 #SBATCH --job-name=chain
 #SBATCH --partition=cpu
 #SBATCH --nodes=1
@@ -23,7 +23,7 @@ set -uo pipefail
 # ============================================================================
 CONFIG="examples/pbpb_5p02_trento_iccing/config.yml"   # chain config yaml
 DB="events.db"                                          # metadata db (SQLite)
-CONDA_ENV="ctop10"                                      # conda env to run in
+CONDA_ENV="ctop"                                        # conda env to run in
 
 FIRST_EVENT=0                                           # first event id
 N_EVENTS=10                                             # number of events
@@ -38,6 +38,7 @@ PYTHON="${PYTHON:-$HOME/.conda/envs/${CONDA_ENV}/bin/python}"
 LAST_EVENT=$(( FIRST_EVENT + N_EVENTS - 1 ))
 NPROC="${SLURM_NTASKS:-$(nproc)}"                      # concurrent workers
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-1}"     # threads per worker
+export PYTHONNOUSERSITE=1                              # ignore ~/.local packages
 export OMP_PROC_BIND=spread OMP_PLACES=threads
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 

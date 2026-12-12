@@ -14,13 +14,13 @@ set -uo pipefail
 # ============================================================================
 CONFIG="examples/pbpb_5p02_trento_iccing/config.yml"   # chain config yaml
 DB="events.db"                                          # metadata db (SQLite)
-CONDA_ENV="ctop10"                                      # conda env to run in
+CONDA_ENV="ctop"                                        # conda env to run in
 
 FIRST_EVENT=0                                           # first event id
 N_EVENTS=10                                             # number of events
 MAX_CONCURRENT=20                                       # array tasks running at once
 #Tune below deppending on your cluster and job requirements (energy, modules, etc)
-ACCOUNT="bffs-delta-cpu"                                # SLURM account   (sacctmgr show assoc user=$USER)
+ACCOUNT="YOUR_ACCOUNT"                                  # SLURM account   (sacctmgr show assoc user=$USER)
 PARTITION="cpu"                                         # SLURM partition (sinfo -s)
 CPUS=1                                                  # cpus per event
 MEM="8G"                                                # memory per event
@@ -36,6 +36,7 @@ PYTHON="${PYTHON:-$HOME/.conda/envs/${CONDA_ENV}/bin/python}"
 # ---- worker: inside an array task -> run that one event ----
 if [ -n "${SLURM_ARRAY_TASK_ID:-}" ]; then
     export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-$CPUS}"
+    export PYTHONNOUSERSITE=1      # ignore ~/.local packages
     export OMP_PROC_BIND=spread OMP_PLACES=threads
     export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
     ievt="$SLURM_ARRAY_TASK_ID"
