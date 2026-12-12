@@ -110,7 +110,7 @@ def params_of(stage_node, const):
 GLOBAL = """global:
   output: <REPLACE:/path/for/results>
   tmp: <REPLACE:/path/for/scratch>
-  basedir: <REPLACE:/path/to/test_chain>
+  basedir: <REPLACE:/path/to/confectionery_chain>
   nevents: 1
   grid:
     x_max: 12.0

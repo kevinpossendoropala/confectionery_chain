@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# chain — manage the test_chain simulation stack.
+# chain — manage the confectionery chain (the simulation stack).
 #
 #   ./chain install                 submodules + external deps + modules + tables
 #   ./chain rebuild <module...>     wipe a module's build and rebuild it
@@ -216,7 +216,7 @@ cmd_status() {
     printf '\n'
   done
   echo
-  echo "legend: pinned = commit recorded in test_chain HEAD; HEAD = commit checked out."
+  echo "legend: pinned = commit recorded in this repository's HEAD; HEAD = commit checked out."
   echo "        pinned != HEAD means an unrecorded update; dirty submodules are never touched by ./chain."
 }
 

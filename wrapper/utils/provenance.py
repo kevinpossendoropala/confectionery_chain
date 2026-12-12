@@ -1,6 +1,6 @@
 """Per-event provenance: exactly which code and config produced a result.
 
-Records the test_chain commit, every submodule's commit (via `git describe`,
+Records the chain's commit, every submodule's commit (via `git describe`,
 which flags local modifications with a `-dirty` suffix), the fully-defaulted
 resolved config, and basic run metadata. Written once per event next to its
 copied config so results remain traceable long after `./chain update`.
@@ -25,7 +25,7 @@ def _describe(path):
 
 def collect_submodule_versions(basedir):
     """{submodule path: git-describe string} for every submodule, plus the
-    top-level test_chain repo under the key '.'."""
+    top-level chain repository under the key '.'."""
     versions = {'.': _describe(basedir)}
     try:
         out = subprocess.run(['git', 'submodule', 'status', '--recursive'],

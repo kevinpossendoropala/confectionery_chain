@@ -1,6 +1,6 @@
 # Local submodule patches
 
-Source patches that test_chain applies to its submodules **at build time**, so a
+Source patches that the chain applies to its submodules **at build time**, so a
 fix can ship (and reach fresh clones / container images) without committing it
 inside the submodule's own repo.
 

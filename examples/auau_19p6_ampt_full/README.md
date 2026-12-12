@@ -22,7 +22,7 @@ normalization is the calibration knob against measured dNch/deta.
 
 ```sh
 conda activate <chain env>
-sed -i 's|<REPLACE:/path/to/test_chain>|'"$PWD"'|' examples/auau_19p6_ampt_full/config.yml
+sed -i 's|<REPLACE:/path/to/confectionery_chain>|'"$PWD"'|' examples/auau_19p6_ampt_full/config.yml
 # also set the output/tmp paths, then:
 python wrapper/main.py 0 auau_19p6.db examples/auau_19p6_ampt_full/config.yml
 ```

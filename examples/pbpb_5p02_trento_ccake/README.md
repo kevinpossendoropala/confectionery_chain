@@ -22,7 +22,7 @@ confirm an install works end to end. Uses the shipped Houston EoS tables
 
 ```sh
 conda activate <chain env>
-sed -i 's|<REPLACE:/path/to/test_chain>|'"$PWD"'|' examples/pbpb_5p02_trento_ccake/config.yml
+sed -i 's|<REPLACE:/path/to/confectionery_chain>|'"$PWD"'|' examples/pbpb_5p02_trento_ccake/config.yml
 # also set the output/tmp paths, then:
 python wrapper/main.py 0 pbpb_5p02.db examples/pbpb_5p02_trento_ccake/config.yml
 ```
