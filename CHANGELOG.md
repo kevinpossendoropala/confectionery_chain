@@ -89,6 +89,8 @@ what changes for someone running the chain.
 
 - `environment.yaml` installs as is (gsl 2.7, gfortran, sqlite, CMake 3, ROOT 6.32).
 - Cabana 0.8.0 with CCAKE's neighbour-list patch, as in CCAKE's own CI.
+- HepMC3 is built without its Python bindings, which nothing uses: they picked up
+  whichever Python CMake found first and failed to build against the runner's system Python.
 - Submodule URLs are HTTPS, so no GitHub SSH key is needed.
 - The SLURM scripts carry no personal account or env; `submit_chain_ampt.sh` is now
   `scripts/submit_from_surfaces.sh` and needs its folders set.

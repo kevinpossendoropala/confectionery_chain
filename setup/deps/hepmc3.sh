@@ -18,6 +18,7 @@ git -C HepMC3 checkout --quiet "$HEPMC3_SHA"
 mkdir -p hepmc3-build
 cmake -S HepMC3 -B hepmc3-build \
   -DHEPMC3_ENABLE_ROOTIO=ON \
+  -DHEPMC3_ENABLE_PYTHON=OFF \
   -DROOT_DIR="${ROOTSYS:-$PREFIX}" \
   -DCMAKE_INSTALL_PREFIX="$PREFIX" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5
