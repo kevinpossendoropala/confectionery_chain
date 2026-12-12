@@ -118,6 +118,8 @@ jobs:
       - name: T1 tiny chains
         run: |
           micromamba activate "$ENV_PREFIX"
+          # TRENTo makes its cache folder without its parents (docs/KNOWN_ISSUES.md #6)
+          mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}"
           python -m pytest tests/t1 -v -rs --basetemp="$RUNNER_TEMP/t1"
 
       - name: Keep the logs

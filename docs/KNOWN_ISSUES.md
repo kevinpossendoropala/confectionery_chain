@@ -165,3 +165,21 @@ quark pair may leave in a cell, and the chain passes it on when it is set
 (`input.overlay.parameters.max_charge_to_energy`). Its default, 0, means no limit,
 so nothing changes unless it is set. Whether it removes these aborts, and what it
 does to the charge fluctuations, has not been measured.
+
+---
+
+## 6. TRENTo stops when `~/.local/share` does not exist
+
+**Status:** open. **Severity:** TRENTo exits 1 before the first event.
+
+TRENTo caches its cross-section parameter in `$XDG_DATA_HOME/trento` (default
+`~/.local/share/trento`) and makes that folder with `fs::create_directory`
+(`src/nucleon.cxx`), which does not make missing parents. On a machine where
+`~/.local/share` does not exist (a fresh CI runner, a new account) it stops with
+`boost::filesystem::create_directory: No such file or directory`.
+
+**Workaround:** `mkdir -p ~/.local/share` (or set `XDG_DATA_HOME` to a folder that
+exists). The chain's CI does this before the T1 chains.
+
+**Real fix:** `fs::create_directories` in TRENTo.
+
