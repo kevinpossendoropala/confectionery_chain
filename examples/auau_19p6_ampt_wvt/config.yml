@@ -1,0 +1,156 @@
+# Au+Au @ sqrt(s_NN) = 19.6 GeV — AMPT chain with CCAKE on a WVT glass and adaptive smoothing length (3+1D)
+# AMPT -> AMPTGenesis -> CCAKE (WVT glass, adaptive h) -> BQSSampler -> SMASH decays -> Q-vectors
+#
+# auau_19p6_ampt_full with two CCAKE options switched on:
+#   * initial_conditions.wvt: CCAKE resamples the AMPTGenesis grid onto a glass of
+#     number_of_particles particles placed by density. The glass is made from the whole
+#     source and energy_cutoff is applied afterwards, so the chain lets AMPTGenesis
+#     write every cell above 1e-6 GeV/fm^3 (unless energy_density_cutoff is set).
+#   * parameters.smoothing_length_mode: adaptive (h_i = eta_h (nu_i / sigma_i)^(1/3)).
+#     With factorized_kernel, see the known issue in CCAKE: the adaptive neighbour
+#     search misses the corners of the kernel's cylinder (densities differ by ~0.04%
+#     on a test lattice).
+# The WVT and adaptive-h values below are illustrative, not tuned.
+#
+# Parameters follow CCAKE's reference config_ampt_baseline.yaml /
+# config_ampt_t1_source.yaml. Two things that differ from the LHC/ICCING setup:
+#   * baryon-only evolution (strange/electric OFF) on a baryon-rich EoS — at
+#     BES energies the relevant conserved-charge direction is muB;
+#   * the EoS is a baryon-rich holographic table (with a gap table), NOT the
+#     shipped Houston tables/ (which are the muB~0 LHC EoS). You must supply it.
+#
+# Replace every <REPLACE:...>, then:
+#   python wrapper/main.py 0 auau_19p6.db examples/auau_19p6_ampt_wvt/config.yml
+#
+# NOTE: for symmetric-system statistics, do NOT generate AMPT one-event-per-
+# process — see docs/KNOWN_ISSUES.md (AMPT per-event RNG bias).
+global:
+  output: <REPLACE:/path/for/results>
+  tmp: <REPLACE:/path/for/scratch>
+  basedir: <REPLACE:/path/to/test_chain>
+  nevents: 1
+  grid:
+    x_max: 12.0
+    y_max: 12.0
+    eta_max: 6.0
+    step_x: 0.2
+    step_y: 0.2
+    step_eta: 0.2     # non-zero -> (3+1)D hydro (required by AMPTGenesis)
+  energy:
+    value: 19.6
+    unit: GeV
+  tau_hydro: 1.0      # AMPT/AMPTGenesis tau0 and hydro start time
+  ion_A: Au
+  ion_B: Au
+
+input:
+  initial_conditions:
+    type: ampt
+    parameters:
+      ion_A: {species: Au}
+      ion_B: {species: Au}
+      BMIN: 0.0
+      BMAX: 3.3       # ~0-5% central Au+Au (physical Au+Au max is 25.6 fm)
+      ISOFT: 4        # string melting
+      NTMAX: 150
+      DT: 0.2
+      # AMPT tuning per the canonical bes/19p6 card. PARJ(41)/(42) stay at the
+      # schema defaults (0.55/0.15). The 3 mb parton cross section uses the
+      # alpha + screening-mass pair below (differs from the schema defaults):
+      alpha: 0.47140452
+      parton_screening_mass: 3.2264
+      hijing_seed: random
+      parton_cascade_seed: random
+
+  overlay:
+    type: AMPTGenesis
+    parameters:
+      smearing:
+        sigma_r: 1.0    # transverse smearing (fm), AMPTGenesis standard
+        sigma_eta: 1.0  # longitudinal smearing
+        K: 1.44         # 19.6 GeV normalization (calibrated to dNch/deta); K~1.0 under-energizes the IC
+        milne_momentum: parton   # the convention K = 1.44 was calibrated in (AMPTGenesis before 2026-07);
+                                 # AMPTGenesis now defaults to grid, which needs another K
+
+  preequilibrium:
+    type: none
+
+  hydrodynamics:
+    type: CCAKE
+    initial_conditions:
+      wvt:
+        enabled: true
+        number_of_particles: 25000  # placed before particles at zero density are dropped
+        iterations: 30
+        seed: 1
+    parameters:
+      dt: 0.05
+      h_T: 0.3
+      h_eta: 0.3
+      rk_order: 2
+      factorized_kernel: true   # 3D factorized SPH kernel
+      energy_cutoff: 0.15
+      smoothing_length_mode: adaptive   # h_T sets the default h_min and h_max
+    hydro:
+      baryon_charge_enabled: false    # baryon-rich; strangeness/electric off
+      strange_charge_enabled: false
+      electric_charge_enabled: false
+      viscous_parameters:
+        shear:
+          mode: constant
+          constant_eta_over_s: 0.08
+        bulk:
+          mode: cs2_dependent
+          constant_zeta_over_s: 0.08
+          modulate_with_tanh: false
+        diffusion:
+          mode: disabled
+    eos:
+      type: table
+      # Shipped tables/ EoS (default path -> basedir/tables). Runs out of the box.
+      # NOTE: at BES energies this clamps muB in the baryon-rich core (the table
+      # tops out near muB ~ 450 MeV). For accurate high-muB physics, point `path`
+      # at a baryon-rich EoS (e.g. eos_paper/bh_us) and set normalize_by_T: false.
+      online_inverter_enabled: true
+      normalize_by_T: true          # correct for the shipped tables/ (bh_us needs false)
+      restrict_mu_T_ratios: true
+      prohibit_unstable_cs2: true
+    particlization:
+      enabled: true
+      T: 150.0
+    output:
+      txt_evolution: false
+      hdf_evolution: false
+
+  particlization:
+    type: BQSSampler
+    parameters:
+      mode: ccakev2
+      coordinate_system: hyperbolic
+      dimension: 3
+      use_muB: false
+      use_muS: false
+      use_muQ: false
+      samples: 200       # oversampling factor; raise for real statistics
+      sampling_method: regular
+      delta_f_shear: true
+      delta_f_bulk: true
+      normalize_deltaf: true
+      y_max: 5.0
+
+  afterburner:
+    type: smash
+    parameters:
+      decays_only: true
+      keep_result: true   # persist SMASH_HepMC_particles.root to the top-level output dir
+      Output:
+        Particles:
+          Format: ["Oscar2013", "HepMC_treeroot"]  # Oscar2013 = plain-text output
+
+  analysis:
+    type: qvector_writter
+    parameters:
+      n_max: 6
+      calculate_charged: true
+      input_type: smash_hepmc3
+      output_type: root

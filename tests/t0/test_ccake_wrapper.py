@@ -2,6 +2,7 @@
 every other key of the schema that the user sets is passed on as well."""
 import os
 
+import pytest
 import yaml
 
 from conftest import REPO, deep_update
@@ -11,15 +12,25 @@ from utils.input_file import InputFile
 EXAMPLE = os.path.join(REPO, 'examples', 'pbpb_5p02_trento_ccake', 'config.yml')
 
 
-def written_config(tmp_path, hydrodynamics=None):
-    with open(EXAMPLE) as f:
+def example(name):
+    return os.path.join(REPO, 'examples', name, 'config.yml')
+
+
+def stage_for(tmp_path, hydrodynamics=None, config=EXAMPLE):
+    with open(config) as f:
         cfg = yaml.safe_load(f)
     deep_update(cfg, {'global': {'output': str(tmp_path / 'out'), 'tmp': str(tmp_path / 'tmp'),
                                  'basedir': REPO}})
     deep_update(cfg['input']['hydrodynamics'], hydrodynamics or {})
     path = tmp_path / 'config.yml'
     path.write_text(yaml.dump(cfg))
-    stage = CCAKEHydro(InputFile(str(path)).get_parameters(), db_connection=None)
+    return CCAKEHydro(InputFile(str(path)).get_parameters(), db_connection=None)
+
+
+def written_config(tmp_path, hydrodynamics=None, config=EXAMPLE, validate=False):
+    stage = stage_for(tmp_path, hydrodynamics, config)
+    if validate:
+        stage.validate(0)
     stage.create_temp_config(0)
     with open(tmp_path / 'out' / 'event_0' / 'configs' / 'ccake.yaml') as f:
         return yaml.safe_load(f)
@@ -79,3 +90,31 @@ def test_critical_scaling_enabled_reaches_ccake(tmp_path):
 def test_a_config_without_particlization_type_is_accepted(tmp_path):
     cfg = written_config(tmp_path)
     assert set(cfg['particlization']) == {'enabled', 'T'}
+
+
+def test_the_wvt_example_reaches_ccake(tmp_path):
+    cfg = written_config(tmp_path, config=example('pbpb_5p02_trento_wvt'), validate=True)
+    assert cfg['initial_conditions']['type'] == 'ccake'
+    assert cfg['initial_conditions']['wvt'] == {'enabled': True, 'number_of_particles': 20000,
+                                                'iterations': 30, 'seed': 1}
+    assert cfg['parameters']['smoothing_length_mode'] == 'adaptive'
+
+
+def test_wvt_on_iccing_initial_conditions_is_refused(tmp_path):
+    # CCAKE builds the glass only from ccake and freezein initial conditions
+    stage = stage_for(tmp_path, {'initial_conditions': {'wvt': {'enabled': True}}},
+                      example('pbpb_5p02_trento_iccing'))
+    with pytest.raises(ValueError, match='wvt'):
+        stage.validate(0)
+
+
+def test_relative_paths_of_the_keys_passed_on(tmp_path):
+    cfg = written_config(tmp_path, {
+        'initial_conditions': {'wvt': {'enabled': True, 'output_file': 'glass.dat'},
+                               'freezein': {'input_file': 'fi/event.dat'}},
+        'hydro': {'viscous_parameters': {'diffusion': {'sigmaB_table_path': '/abs/sigma.dat'}}},
+    })
+    ic = cfg['initial_conditions']
+    assert ic['wvt']['output_file'] == str(tmp_path / 'out' / 'event_0' / 'ccake' / 'glass.dat')
+    assert ic['freezein']['input_file'] == os.path.join(REPO, 'fi', 'event.dat')
+    assert cfg['hydro']['viscous_parameters']['diffusion']['sigmaB_table_path'] == '/abs/sigma.dat'

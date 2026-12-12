@@ -34,7 +34,7 @@ input:
       coordinate_system: hyperbolic  # Coordinate system used in the simulation. | options: [cartesian, hyperbolic]
       # Freeze-in initial condition (type: freezein). Unset keys take CCAKE's defaults.
       # freezein:
-        # input_file: ""  # Freeze-in input file. | [no schema default: the module's default applies]
+        # input_file: ""  # Freeze-in input file; a relative path is read against global.basedir. | [no schema default: the module's default applies]
         # max_iter: 0  # Maximum iterations of the Landau matching. | [no schema default: the module's default applies]
         # tol: 0  # Tolerance of the Landau matching. | [no schema default: the module's default applies]
         # baryon_landau: false  # Landau-match the baryon current as well. | [no schema default: the module's default applies]
@@ -50,7 +50,7 @@ input:
         # mu0: 0  # Initial relaxation gain, annealed to 0. CCAKE default: 0.1. | [no schema default: the module's default applies]
         # softening_fraction: 0  # Force softening, in units of h_ij. CCAKE default: 0.1. | [no schema default: the module's default applies]
         # max_move: 0  # Largest step per iteration, in units of h_i. CCAKE default: 0.5. | [no schema default: the module's default applies]
-        # output_file: ""  # Also write the glass to this file. | [no schema default: the module's default applies]
+        # output_file: ""  # Also write the glass to this file; a relative path is written in the event's ccake folder. | [no schema default: the module's default applies]
     parameters:
       keep_result: false  # If true, persist the freeze-out surface (freeze_out.dat) to the top-level output dir so it survives end-of-run cleanup.
       dt: 0.05  # Time step of the simulation in fm/c.
@@ -138,7 +138,7 @@ input:
           # tau_q_max_over_T: 0  # Upper clamp on tau_q T. | [no schema default: the module's default applies]
           # wave_speed_sq: 0  # cattaneo: squared diffusion wave speed. | [no schema default: the module's default applies]
           # holographic_scale: 0  # holographic_table: factor on kappa_B. | [no schema default: the module's default applies]
-          # sigmaB_table_path: ""  # holographic_table: path to the sigma_B(T, muB) table. | [no schema default: the module's default applies]
+          # sigmaB_table_path: ""  # holographic_table: path to the sigma_B(T, muB) table; a relative path is read against global.basedir. | [no schema default: the module's default applies]
           # critical_scaling_mode: gaussian_suppression  # Form of the critical scaling of diffusion. | options: [gaussian_suppression, xi_power] | [no schema default: the module's default applies]
           # critical_scaling_kappa_power: 0  # xi_power: kappa ~ xi^power. | [no schema default: the module's default applies]
           # critical_scaling_tauq_power: 0  # xi_power: tau_q ~ xi^power. | [no schema default: the module's default applies]

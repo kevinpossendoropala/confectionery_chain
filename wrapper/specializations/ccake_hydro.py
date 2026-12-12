@@ -111,6 +111,19 @@ def forward_set_keys(dst, src, schema, path=()):
             forward_set_keys(dst[key], value, props[key], sub)
 
 
+def resolve_relative_paths(temp_config, basedir, output_dir):
+    """Relative paths among the keys passed on: input files against the chain's base folder,
+    the glass CCAKE writes against the event's CCAKE folder (CCAKE runs in the folder the
+    chain was started from)."""
+    def resolve(block, key, root):
+        if block and block.get(key) and not os.path.isabs(block[key]):
+            block[key] = os.path.join(root, block[key])
+    ic = temp_config['initial_conditions']
+    resolve(ic.get('wvt'), 'output_file', output_dir)
+    resolve(ic.get('freezein'), 'input_file', basedir)
+    resolve(temp_config['hydro']['viscous_parameters']['diffusion'], 'sigmaB_table_path', basedir)
+
+
 class CCAKEHydro(Hydrodynamics):
 
     def validate(self, event_id):
@@ -175,6 +188,16 @@ class CCAKEHydro(Hydrodynamics):
                 #error 
                 raise ValueError("Initial condition type value in CCAKE yaml must be specified when reading from external file.")
             
+
+        # CCAKE builds the WVT glass only from 'ccake' and 'freezein' initial conditions and
+        # aborts otherwise; refuse here, before the stages upstream of CCAKE have run
+        hydro_ic = self.config['input']['hydrodynamics']['initial_conditions']
+        if (hydro_ic.get('wvt') or {}).get('enabled', False) and \
+                hydro_ic['type'] not in ('ccake', 'freezein'):
+            raise ValueError(
+                "initial_conditions.wvt needs CCAKE initial conditions of type 'ccake' or "
+                f"'freezein'; this chain gives '{hydro_ic['type']}' (ICCING output cannot be "
+                "resampled onto a glass).")
 
         #check eos path
         if self.config['input']['hydrodynamics']['eos']['path'] == 'default':
@@ -516,6 +539,7 @@ class CCAKEHydro(Hydrodynamics):
             }
         }
         forward_set_keys(temp_config, hydrodynamics, ccake_schema())
+        resolve_relative_paths(temp_config, self.config['global']['basedir'], output_dir)
 
         # Write the configuration to the temporary file
         with open(temp_config_path, 'w') as f:

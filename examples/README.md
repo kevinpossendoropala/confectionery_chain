@@ -19,12 +19,15 @@ twins in `tests/t1/` exercised by the smoke tests.
 | [pbpb_5p02_trento_iccing](pbpb_5p02_trento_iccing/) | TRENTo → ICCING → CCAKE 2+1D → BQSSampler → SMASH → Q-vectors | LHC Pb+Pb with initial-state BSQ charge fluctuations |
 | [pbpb_5p02_trento_ccake](pbpb_5p02_trento_ccake/) | TRENTo → CCAKE 2+1D → BQSSampler → SMASH → Q-vectors | LHC Pb+Pb, charge-less, entropy input (simplest path) |
 | [pbpb_5p02_trento_jets](pbpb_5p02_trento_jets/) | TRENTo → CCAKE 2+1D **+ sampled dijets** → BQSSampler → SMASH → Q-vectors | LHC Pb+Pb, dijets sampled from the TRENTo binary collisions |
+| [pbpb_5p02_trento_wvt](pbpb_5p02_trento_wvt/) | TRENTo → CCAKE 2+1D **on a WVT glass, adaptive h** → BQSSampler → SMASH → Q-vectors | pbpb_5p02_trento_ccake with the particles placed by density and a smoothing length per particle |
+| [auau_19p6_ampt_wvt](auau_19p6_ampt_wvt/) | AMPT → AMPTGenesis → CCAKE 3+1D **on a WVT glass, adaptive h** → BQSSampler → SMASH → Q-vectors | auau_19p6_ampt_full with the particles placed by density and a smoothing length per particle |
 
 **Partial chains (restart)**
 
 | Example | Chain | Restart point |
 |---|---|---|
 | [restart_from_hydro](restart_from_hydro/) | CCAKE → BQSSampler → SMASH → Q-vectors | an existing CCAKE-format IC file |
+| [restart_from_external_trento](restart_from_external_trento/) | CCAKE → BQSSampler → SMASH → Q-vectors | a TRENTo event made outside the chain, converted with `misc/columnar_trento_to_ccake.py` |
 | [restart_from_surface](restart_from_surface/) | BQSSampler → SMASH → Q-vectors | an existing freeze-out surface (`freeze_out.dat`) |
 
 A `TRENTo → free-streaming → CCAKE → …` chain is not shipped as an example yet.

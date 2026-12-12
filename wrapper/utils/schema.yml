@@ -822,7 +822,7 @@ properties:
                 properties:
                   input_file:
                     type: string
-                    description: "Freeze-in input file."
+                    description: "Freeze-in input file; a relative path is read against global.basedir."
                   max_iter:
                     type: integer
                     description: "Maximum iterations of the Landau matching."
@@ -873,7 +873,7 @@ properties:
                     description: "Largest step per iteration, in units of h_i. CCAKE default: 0.5."
                   output_file:
                     type: string
-                    description: "Also write the glass to this file."
+                    description: "Also write the glass to this file; a relative path is written in the event's ccake folder."
           parameters:
             type: object
             required:
@@ -1238,7 +1238,7 @@ properties:
                         description: "holographic_table: factor on kappa_B."
                       sigmaB_table_path:
                         type: string
-                        description: "holographic_table: path to the sigma_B(T, muB) table."
+                        description: "holographic_table: path to the sigma_B(T, muB) table; a relative path is read against global.basedir."
                       critical_scaling_mode:
                         type: string
                         enum: [gaussian_suppression, xi_power]

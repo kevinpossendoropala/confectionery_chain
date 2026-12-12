@@ -66,3 +66,36 @@ def test_the_write_cutoff_follows_ccake_unless_set(tmp_path):
     (tmp_path / 'set').mkdir()
     cfg = written_config(tmp_path / 'set', energy_density_cutoff=0.02)
     assert float(cfg['output']['energy_density_cutoff']) == 0.02
+
+
+def written_with_hydro(tmp_path, hydrodynamics, **parameters):
+    with open(EXAMPLE) as f:
+        cfg = yaml.safe_load(f)
+    deep_update(cfg, {'global': {'output': str(tmp_path / 'out'), 'tmp': str(tmp_path / 'tmp'),
+                                 'basedir': REPO}})
+    deep_update(cfg['input']['hydrodynamics'], hydrodynamics)
+    cfg['input']['overlay']['parameters'].update(parameters)
+    path = tmp_path / 'config.yml'
+    path.write_text(yaml.dump(cfg))
+    stage = AmptGenesisOverlay(InputFile(str(path)).get_parameters(), db_connection=None)
+    stage.validate(0)
+    parser = configparser.ConfigParser()
+    parser.read(stage.create_amptgenesis_config(0))
+    return parser
+
+
+def test_the_write_cutoff_follows_the_ccake_cutoff(tmp_path):
+    parser = written_with_hydro(tmp_path, {'parameters': {'energy_cutoff': 0.2}})
+    assert float(parser['output']['energy_density_cutoff']) == 0.2
+
+
+def test_with_the_wvt_glass_the_whole_source_is_written(tmp_path):
+    # CCAKE makes the glass from the whole source and applies energy_cutoff afterwards
+    parser = written_with_hydro(tmp_path, {'initial_conditions': {'wvt': {'enabled': True}}})
+    assert float(parser['output']['energy_density_cutoff']) == 1e-6
+
+
+def test_an_explicit_write_cutoff_is_kept_with_the_wvt_glass(tmp_path):
+    parser = written_with_hydro(tmp_path, {'initial_conditions': {'wvt': {'enabled': True}}},
+                                energy_density_cutoff=0.01)
+    assert float(parser['output']['energy_density_cutoff']) == 0.01

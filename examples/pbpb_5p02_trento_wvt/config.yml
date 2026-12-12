@@ -1,0 +1,122 @@
+# Pb+Pb @ sqrt(s_NN) = 5.02 TeV — TRENTo -> CCAKE on a WVT glass with adaptive smoothing length (2+1D)
+# TRENTo (entropy) -> CCAKE (WVT glass, adaptive h) -> BQSSampler -> SMASH decays -> Q-vectors
+#
+# pbpb_5p02_trento_ccake with two CCAKE options switched on:
+#   * initial_conditions.wvt: CCAKE resamples the TRENTo grid onto a glass of
+#     number_of_particles particles placed by density (weighted Voronoi
+#     tessellation), instead of one particle per grid cell. The glass is made from
+#     the whole grid; energy_cutoff is applied afterwards.
+#   * parameters.smoothing_length_mode: adaptive: each particle gets
+#     h_i = eta_h (nu_i / sigma_i)^(1/2) (eta_h = 1.3 by default), clamped to
+#     [h_min, h_max] (0.1 h_T and 10 h_T by default).
+# The WVT and adaptive-h values below are illustrative, not tuned. Every option is
+# listed in configs/all_options/ccake.yaml.
+#
+#   python wrapper/main.py 0 pbpb_5p02.db examples/pbpb_5p02_trento_wvt/config.yml
+global:
+  output: <REPLACE:/path/for/results>
+  tmp: <REPLACE:/path/for/scratch>
+  basedir: <REPLACE:/path/to/test_chain>
+  nevents: 1
+  grid:
+    x_max: 12.0
+    y_max: 12.0
+    eta_max: 10.0
+    step_x: 0.1
+    step_y: 0.1
+    step_eta: 0.0     # zero -> (2+1)D
+  energy:
+    value: 5.02
+    unit: TeV
+  tau_hydro: 0.6
+  ion_A: Pb
+  ion_B: Pb
+
+input:
+  initial_conditions:
+    type: Trento
+    parameters:
+      ion_A: {species: Pb}
+      ion_B: {species: Pb}
+      nucleon-width: 0.5
+      constit-width: 0.5
+      # Minimum bias: no entropy dictionary for nucleon-width 0.5 ships with the chain.
+      # (Until 2026-12 this said 0-5%, and the chain silently ran minimum bias instead.)
+      centrality-min: -1
+      centrality-max: -10
+
+  overlay:
+    type: none
+
+  preequilibrium:
+    type: none
+
+  hydrodynamics:
+    type: CCAKE
+    initial_conditions:
+      input_as_entropy: true      # TRENTo output is entropy density
+      wvt:
+        enabled: true
+        number_of_particles: 20000  # placed before particles at zero density are dropped
+        iterations: 30
+        seed: 1
+    parameters:
+      dt: 0.05
+      h_T: 0.3
+      h_eta: 0.3
+      rk_order: 2
+      energy_cutoff: 0.15
+      max_tau: 15.0
+      smoothing_length_mode: adaptive   # h_T sets the default h_min and h_max
+    hydro:
+      baryon_charge_enabled: false    # charge-less evolution
+      strange_charge_enabled: false
+      electric_charge_enabled: false
+      viscous_parameters:
+        shear:
+          mode: constant
+          constant_eta_over_s: 0.12
+        bulk:
+          mode: cs2_dependent
+          constant_zeta_over_s: 0.12
+    eos:
+      type: table
+      online_inverter_enabled: true
+      normalize_by_T: true
+      restrict_mu_T_ratios: true
+      prohibit_unstable_cs2: true
+    particlization:
+      enabled: true
+      T: 150.0
+    output:
+      txt_evolution: false
+      hdf_evolution: false
+      check_causality: true
+
+  particlization:
+    type: BQSSampler
+    parameters:
+      mode: ccakev2
+      coordinate_system: hyperbolic
+      dimension: 2
+      use_muB: false
+      use_muS: false
+      use_muQ: false
+      samples: 500
+      sampling_method: regular
+      delta_f_shear: true
+      normalize_deltaf: true
+      y_max: 5.0
+
+  afterburner:
+    type: smash
+    parameters:
+      decays_only: true
+
+  analysis:
+    type: qvector_writter
+    parameters:
+      n_max: 6
+      calculate_charged: true
+      input_type: smash_hepmc3
+      output_type: root
