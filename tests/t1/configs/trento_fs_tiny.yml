@@ -1,0 +1,88 @@
+# T1: TRENTo -> free streaming -> CCAKE (2+1D), stopped just after the start of
+# hydro. Exists to check the fs.dat handoff: test_freestream_ccake_handoff compares
+# CCAKE's t0 state (system_state_0.dat) with what the freestreaming stage wrote.
+#
+# Fixed seed and impact parameter (b = 7 fm, so the medium is anisotropic and the
+# free-streamed flow and shear are far from zero). TRENTo's profile is read as
+# tau*T^{tau tau} in GeV/fm^2, hence the energy-like normalization.
+global:
+  output: __OUTPUT__
+  tmp: __TMP__
+  basedir: __BASEDIR__
+  nevents: 1
+  grid:
+    x_max: 10.0
+    y_max: 10.0
+    eta_max: 10.0
+    step_x: 0.1     # well below nucleon-width, see pbpb_tiny.yml
+    step_y: 0.1
+    step_eta: 0.0
+  energy:
+    value: 5.02
+    unit: TeV
+  tau_hydro: 0.6
+  ion_A: Pb
+  ion_B: Pb
+
+input:
+  initial_conditions:
+    type: Trento
+    parameters:
+      ion_A: {species: Pb}
+      ion_B: {species: Pb}
+      nucleon-width: 0.5
+      constit-width: 0.5
+      normalization: 20.0
+      centrality-min: -1    # no centrality selection: impact parameter below
+      centrality-max: -10
+      b-min: 7.0
+      b-max: 7.0
+      seed: 20261210
+
+  overlay:
+    type: none
+
+  preequilibrium:
+    type: freestreaming
+
+  hydrodynamics:
+    type: CCAKE
+    parameters:
+      dt: 0.05
+      h_T: 0.3
+      h_eta: 0.3
+      energy_cutoff: 0.15
+      max_tau: 0.7
+    hydro:
+      baryon_charge_enabled: false
+      strange_charge_enabled: false
+      electric_charge_enabled: false
+      viscous_parameters:
+        shear:
+          mode: constant
+          constant_eta_over_s: 0.12
+          # input_initial_shear left unset on purpose: the freestreaming path
+          # must turn it on by itself.
+        bulk:
+          mode: cs2_dependent
+    eos:
+      type: table
+      online_inverter_enabled: true
+      normalize_by_T: true
+      restrict_mu_T_ratios: true
+      prohibit_unstable_cs2: true
+    particlization:
+      enabled: true
+      T: 150.0
+    output:
+      txt_evolution: true
+      hdf_evolution: false
+
+  particlization:
+    type: none
+
+  afterburner:
+    type: none
+
+  analysis:
+    type: none

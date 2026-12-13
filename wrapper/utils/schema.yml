@@ -96,7 +96,8 @@ properties:
             enum:
               - Trento
               - ampt
-            description: "Type of initial conditions to be used (Trento or ampt)."
+              - none
+            description: "Type of initial conditions to be used (Trento, ampt, or none to disable — e.g. restarting from an existing hydro IC or freeze-out surface)."
           parameters:
             type: object
         allOf:
@@ -120,14 +121,14 @@ properties:
                       properties:
                         species:
                           type: string
-                          description: "Species of the first ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /projects/bbkr/kpala/nuclear_configs/O_config.hdf) read via TRENTo's ManualNucleus."
+                          description: "Species of the first ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /path/to/O_config.hdf) read via TRENTo's ManualNucleus."
                     ion_B:
                       type: object
                       additionalProperties: false
                       properties:
                         species:
                           type: string
-                          description: "Species of the second ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /projects/bbkr/kpala/nuclear_configs/Ne_config.hdf) read via TRENTo's ManualNucleus."
+                          description: "Species of the second ion. Either a built-in TRENTo species (p, d, Cu, Zr, Ru, Xe, Au, Pb, U) or a path to an HDF5 nuclear-configuration file (e.g. /path/to/Ne_config.hdf) read via TRENTo's ManualNucleus."
                     fluctuation:
                       type: number
                       default: 1.6
@@ -139,7 +140,7 @@ properties:
                     entropy-dict-dir:
                       type: string
                       default: "default"
-                      description: "Path to the entropy dictionary directory."
+                      description: "Entropy dictionary for centrality selection (needed when centrality-min or centrality-max is not negative; a relative path is taken from global.basedir). The chain ships misc/PbPb_5020_sigma0d30_3M.dat, for Pb+Pb at 5.02 TeV with nucleon-width 0.3."
                     quiet:
                       type: boolean
                       default: false
@@ -158,8 +159,8 @@ properties:
                       description: "Use sparse output format for generated events."
                     output-format:
                       type: boolean
-                      default: true
-                      description: "Use HDF5 or both text and HDF5 formats for output."
+                      default: false
+                      description: "Also write an HDF5 file (<output>.hdf5) beside the text files. TRENTo refuses to overwrite it, so a rerun of the event fails while it exists. The chain reads only the text files."
                     reduced-thickness:
                       type: number
                       default: 0.0
@@ -299,8 +300,8 @@ properties:
                           description: "Species of the second ion (e.g., Pb, Au)."
                     EFRM:
                       type: number
-                      default: 502000
-                      description: "sqrt(S_NN) in GeV if FRAME is CMS."
+                      default: 19.6
+                      description: "sqrt(S_NN) in GeV if FRAME is CMS. NOTE: taken as-is (not derived from global.energy); default matches the bes/19p6 Au+Au card."
                     FRAME:
                       type: string
                       enum:
@@ -317,20 +318,20 @@ properties:
                       description: "Target."
                     IAP:
                       type: integer
-                      default: 207
-                      description: "Projectile A number."
+                      default: 197
+                      description: "Projectile A number (default 197 = Au, bes/19p6 card)."
                     IZP:
                       type: integer
-                      default: 82
-                      description: "Projectile Z number."
+                      default: 79
+                      description: "Projectile Z number (default 79 = Au, bes/19p6 card)."
                     IAT:
                       type: integer
-                      default: 207
-                      description: "Target A number."
+                      default: 197
+                      description: "Target A number (default 197 = Au, bes/19p6 card)."
                     IZT:
                       type: integer
-                      default: 82
-                      description: "Target Z number."
+                      default: 79
+                      description: "Target Z number (default 79 = Au, bes/19p6 card)."
                     NEVNT:
                       type: integer
                       default: 1
@@ -341,8 +342,8 @@ properties:
                       description: "Minimum impact parameter in fm."
                     BMAX:
                       type: number
-                      default: 50.0
-                      description: "Maximum impact parameter in fm."
+                      default: 25.60
+                      description: "Maximum impact parameter in fm (25.60 = Au+Au upper limit HIPR1(34)+HIPR1(35), bes/19p6 card)."
                     ISOFT:
                       type: integer
                       default: 4
@@ -381,24 +382,24 @@ properties:
                       description: "Flag for quenching (0 for no, 1 for yes)."
                     quenching_parameter:
                       type: number
-                      default: 2.0
-                      description: "Quenching parameter -dE/dx (GeV/fm)."
+                      default: 1.0
+                      description: "Quenching parameter -dE/dx (GeV/fm) when quenching_flag=1 (bes/19p6 card)."
                     p0_cutoff:
                       type: number
                       default: 2.0
                       description: "p0 cutoff in HIJING for minijet productions."
                     parton_screening_mass:
                       type: number
-                      default: 2.265
-                      description: "Parton screening mass in fm^(-1)."
+                      default: 3.2264
+                      description: "Parton screening mass in fm^(-1). 3.2264 gives a 3 mb parton cross section when paired with alpha=0.47140452 (bes/19p6 card); the AMPT-manual 3 mb pair is 2.265 with alpha=0.33."
                     IZPC:
                       type: integer
                       default: 0
                       description: "Flag for forward-angle parton scatterings."
                     alpha:
                       type: number
-                      default: 0.33
-                      description: "Alpha in parton cascade."
+                      default: 0.47140452
+                      description: "Alpha in parton cascade (paired with parton_screening_mass=3.2264 for 3 mb, bes/19p6 card)."
                     dpcoal:
                       type: number
                       default: !!float 1e6
@@ -410,7 +411,7 @@ properties:
                     ihjsed:
                       type: integer
                       default: 0
-                      description: "HIJING seed flag, if 11 will generate seed at ampt runtime"
+                      description: "HIJING seed flag (11 = generate seed at ampt runtime). Kept 0 (NOT the bes/19p6 card's 11) so the wrapper's hijing_seed becomes NSEED and drives all generators reproducibly — see docs/KNOWN_ISSUES.md #1."
                     hijing_seed:
                       anyOf:
                         - type: string
@@ -514,6 +515,10 @@ properties:
                       type: number
                       default: 0
                       description: "Flag for random orientation of reaction plane."
+                    ithick:
+                      type: integer
+                      enum: [0, 1]
+                      description: "Finite nuclear thickness in the string initialisation (string melting only, ISOFT 3/4/5): 1 produces each string where and when its parent nucleons meet. AMPT default 0 = standard AMPT. Written only when set."
 
 
       overlay:
@@ -522,8 +527,8 @@ properties:
         properties:
           type:
             type: string
-            enum: [ICCING, AMPTGenesis]
-            description: "Type of overlay (ICCING or AMPTGenesis)."
+            enum: [ICCING, AMPTGenesis, none]
+            description: "Type of overlay (ICCING, AMPTGenesis, or none to disable)."
           parameters:
             type: object
         allOf:
@@ -582,8 +587,9 @@ properties:
                       description: "Flag to include t_a contribution (0 for false, 1 for true)."
                     t_b:
                       type: integer
+                      enum: [1]
                       default: 1
-                      description: "Flag to include t_b contribution (0 for false, 1 for true)."
+                      description: "ICCING always reads TB<N>.dat (the saturation scale comes from T_B); only 1 is accepted."
                     trento_normalization: 
                       type: number
                       default: 1
@@ -635,7 +641,11 @@ properties:
                     background_points:
                       type: integer
                       default: 10146
-                      description: "Number of background points."
+                      description: "No effect in ICCING; not passed to it."
+                    max_charge_to_energy:
+                      type: number
+                      minimum: 0
+                      description: "Largest |charge density|/energy density (1/GeV) a quark pair may leave in a cell; 0: no limit. Unset: ICCING's default (0)."
                     greens_functions_points:
                       type: integer
                       default: 128
@@ -721,35 +731,72 @@ properties:
                           type: number
                           default: 2.0
                           description: "Normalization factor for smearing."
+                        backpropagate:
+                          type: boolean
+                          default: false
+                          description: "If true, partons that form after tau0 are free-streamed backward onto the tau0 surface (energy-conserving); if false they are dropped."
+                        milne_momentum:
+                          type: string
+                          enum: [grid, parton]
+                          description: >-
+                            Where p^tau, p^eta are evaluated (hyperbolic only): 'grid' at each grid
+                            eta, which deposits K times the parton energy, or 'parton' at the
+                            parton's eta_s, the only behaviour before AMPTGenesis 2026-07, which
+                            deposits more (about 1.28 times as much in one O+O event). Unset:
+                            AMPTGenesis's default, 'grid'. A K calibrated under one is not valid
+                            under the other.
+                        eta_deposit_center:
+                          type: string
+                          enum: [eta_s, rapidity_charge, rapidity]
+                          description: "Where the kernel is centred in eta: the parton's eta_s; the charge currents at its rapidity Y; or everything at Y. Unset: AMPTGenesis's default, 'eta_s'."
+                    sample_radius:
+                      type: object
+                      additionalProperties: false
+                      properties:
+                        xy:
+                          type: number
+                          default: 1.0
+                          description: "Deposition scan radius in the transverse plane, in multiples of 2 sigma_r (the kernel support). Until AMPTGenesis 2026-12 it was in multiples of sigma_r, with default 2: the same radius."
+                        eta:
+                          type: number
+                          default: 1.0
+                          description: "Deposition scan radius in eta, in multiples of 2 sigma_eta (the kernel support). Until AMPTGenesis 2026-12 it was in multiples of sigma_eta, with default 2: the same radius."
+                    energy_density_cutoff:
+                      type: number
+                      description: "Minimum energy density (GeV/fm^3) for a cell to be written to the IC. Unset: the CCAKE energy_cutoff."
+                    test_particles:
+                      type: number
+                      description: "Divide the deposited energy and charges by this (input with test particles). Unset: AMPTGenesis's default, 1."
+                    debug_root:
+                      type: boolean
+                      description: "Write debug.root in the working directory. Unset: AMPTGenesis's default, false."
 
       preequilibrium:
         type: object
         properties:
           type:
             type: string
-            enum: [freestreaming]
-        properties:
+            enum: [freestreaming, none]
           input_file:
             type: string
             default: default
             description: "Path to the input file for preequilibrium."
-        
+
       hydrodynamics:
         type: object
         properties:
           type:
             type: string
-            enum: [CCAKE]
-        properties:
+            enum: [CCAKE, none]
           initial_conditions:
             type: object
             additionalProperties: false
             properties:
               type:
                 type: string
-                enum: [ccake, ICCING, default]
+                enum: [ccake, ICCING, freezein, default]
                 default: default
-                description: "Type of initial conditions to be used (ccake, iccing)."
+                description: "Type of initial conditions to be used (ccake, ICCING, freezein). 'default': chosen by the chain from the stages before."
               file:
                 type: string
                 default: default
@@ -768,6 +815,23 @@ properties:
                 enum: [cartesian, hyperbolic]
                 default: hyperbolic
                 description: "Coordinate system used in the simulation."
+              freezein:
+                type: object
+                additionalProperties: false
+                description: "Freeze-in initial condition (type: freezein). Unset keys take CCAKE's defaults."
+                properties:
+                  input_file:
+                    type: string
+                    description: "Freeze-in input file; a relative path is read against global.basedir."
+                  max_iter:
+                    type: integer
+                    description: "Maximum iterations of the Landau matching."
+                  tol:
+                    type: number
+                    description: "Tolerance of the Landau matching."
+                  baryon_landau:
+                    type: boolean
+                    description: "Landau-match the baryon current as well."
           parameters:
             type: object
             required:
@@ -801,7 +865,11 @@ properties:
                 type: string
                 enum: [cubic_spline]
                 default: cubic_spline
-                description: "Kernel type for smoothing."
+                description: "SPH kernel."
+              factorized_kernel:
+                type: boolean
+                default: false
+                description: "Use the factorized 3D SPH kernel W_2D(r_perp,h_T)*W_1D(deta,h_eta). Recommended for (3+1)D runs."
               energy_cutoff:
                 type: number
                 default: 0.15
@@ -852,7 +920,36 @@ properties:
               normalize_by_T:
                 type: boolean
                 default: false
-                description: "Normalize EoS table entries by T (required for some 4D/BSQ tables)."
+                description: "Normalize EoS table entries by T (required for BSQ/Houston tables to invert cleanly)."
+              restrict_mu_T_ratios:
+                type: boolean
+                default: false
+                description: "Clamp mu/T ratios to the table's valid range (recommended with BSQ tables)."
+              prohibit_unstable_cs2:
+                type: boolean
+                default: true
+                description: "Reject EoS points with unstable (negative) speed of sound squared."
+              prohibit_acausal_cs2:
+                type: boolean
+                default: true
+                description: "Reject EoS points with acausal (cs2 > 1) speed of sound squared."
+              gap_table_path:
+                type: string
+                default: ""
+                description: "Path to a gap-EoS table (holographic / critical-point EoS); empty disables it."
+              gap_lookup_mode:
+                type: string
+                enum: [linear]
+                default: linear
+                description: "Interpolation mode for the gap-EoS table."
+              gap_analytic_enabled:
+                type: boolean
+                default: false
+                description: "Use the analytic gap-EoS instead of a table."
+              gap_match_tolerance:
+                type: number
+                default: 0.05
+                description: "Matching tolerance between the base and gap EoS tables."
 
           particlization:
             type: object
@@ -861,11 +958,10 @@ properties:
                 type: boolean
                 default: true
                 description: "Enable or disable particlization output."
-              type:
+              criterion:
                 type: string
-                enum: [fixed_T]
-                default: fixed_T
-                description: "Type of particlization."
+                enum: [energy]
+                description: "Freeze-out criterion; only 'energy' (e = e(T, mu = 0)) remains in CCAKE."
               T:
                 type: number
                 default: 150.0
@@ -894,18 +990,27 @@ properties:
                     properties:
                       mode:
                         type: string
-                        enum: [constant, disabled]
+                        enum: [disabled, default, JakiParam, constant, LinearMus, piecewise_muB, interpolate]
                         default: constant
                         description: "Shear viscosity mode."
+                      eta_0:
+                        type: number
+                        description: "piecewise_muB: eta/s at muB = 0 GeV."
+                      eta_2:
+                        type: number
+                        description: "piecewise_muB: eta/s at muB = 0.2 GeV."
+                      eta_4:
+                        type: number
+                        description: "piecewise_muB: eta/s at muB = 0.4 GeV."
                       constant_eta_over_s:
                         type: number
                         default: 0.12
                         description: "Constant shear viscosity value."
                       relaxation_mode:
                         type: string
-                        enum: [default, gubser]
+                        enum: [default, minVal, Gubser]
                         default: default
-                        description: "Shear relaxation coefficient mode."
+                        description: "Shear relaxation coefficient mode (case-sensitive)."
                       input_initial_shear:
                         type: boolean
                         default: false
@@ -945,9 +1050,9 @@ properties:
                     properties:
                       mode:
                         type: string
-                        enum: [constant, cs2_dependent, disabled]
+                        enum: [default, constant, DNMR, interpolate, cs2_dependent]
                         default: cs2_dependent
-                        description: "Bulk viscosity mode."
+                        description: "Bulk viscosity mode (CCAKE has no 'disabled': use constant with constant_zeta_over_s 0)."
                       constant_zeta_over_s:
                         type: number
                         default: 0.0
@@ -962,9 +1067,12 @@ properties:
                         description: "Zeta coefficient power term."
                       relaxation_mode:
                         type: string
-                        enum: [default]
+                        enum: [default, DNMR]
                         default: default
                         description: "Bulk relaxation coefficient mode."
+                      bulk_tau_pi_coeff:
+                        type: number
+                        description: "Prefactor of the default bulk relaxation time; CCAKE uses 5.0 when unset. With 5.0, TRENTo + ICCING Pb+Pb events abort late (docs/KNOWN_ISSUES.md #7)."
                       modulate_with_tanh:
                         type: boolean
                         default: false
@@ -973,10 +1081,15 @@ properties:
                         type: boolean
                         default: false
                         description: "Compute bulk pressure from trace of energy-momentum tensor."
-                      critical_scaling_bulk:
+                      critical_scaling_enabled:
                         type: boolean
-                        default: false
-                        description: "Enable critical-point scaling of bulk viscosity."
+                        description: "Critical-point scaling of the bulk viscosity."
+                      critical_scaling_local_xi0:
+                        type: boolean
+                        description: "Use the EoS table's local xi_0 in the bulk critical scaling."
+                      critical_scaling_max:
+                        type: number
+                        description: "Cap on the bulk critical enhancement (<= 0: no cap)."
                       delta_PiPi_mode:
                         type: string
                         enum: [israel-stewart]
@@ -986,7 +1099,7 @@ properties:
                         type: string
                         enum: [disabled, default]
                         default: default
-                        description: "Lambda Pi-Pi mode."
+                        description: "Shear -> bulk coupling: default is (8/5)(1/3 - cs^2) tau_Pi, disabled is zero."
                       phi1_mode:
                         type: string
                         enum: [disabled]
@@ -1006,9 +1119,9 @@ properties:
                         description: "Whether to read an initial diffusion current from input."
                       mode:
                         type: string
-                        enum: [constant_over_T2]
+                        enum: [disabled, constant_over_T2, constant_nB_over_T, DNMR, kappaB_coth, holographic_table]
                         default: constant_over_T2
-                        description: "Diffusion coefficient mode."
+                        description: "Diffusion coefficient mode ('disabled' turns off baryon/charge diffusion)."
                       constant_kappa_over_T2:
                         type: array
                         minItems: 3
@@ -1026,9 +1139,43 @@ properties:
                         description: "3×3 constant diffusion tensor (kappa/T^2)."
                       relaxation_mode:
                         type: string
-                        enum: [constant_over_T]
+                        enum: [constant_over_T, cattaneo, cb_over_T, kappa_over_n, nernst_einstein]
                         default: constant_over_T
                         description: "Relaxation mode for diffusion."
+                      C_B:
+                        type: number
+                        description: "kappaB_coth: coefficient of kappa_B."
+                      b_q:
+                        type: number
+                        description: "kappa_over_n: tau_q = b_q kappa_BB / n_B."
+                      causality_floor:
+                        type: boolean
+                        description: "Enforce tau_q >= D_B."
+                      tau_q_min_over_T:
+                        type: number
+                        description: "Lower clamp on tau_q T."
+                      tau_q_max_over_T:
+                        type: number
+                        description: "Upper clamp on tau_q T."
+                      wave_speed_sq:
+                        type: number
+                        description: "cattaneo: squared diffusion wave speed."
+                      holographic_scale:
+                        type: number
+                        description: "holographic_table: factor on kappa_B."
+                      sigmaB_table_path:
+                        type: string
+                        description: "holographic_table: path to the sigma_B(T, muB) table; a relative path is read against global.basedir."
+                      critical_scaling_mode:
+                        type: string
+                        enum: [gaussian_suppression, xi_power]
+                        description: "Form of the critical scaling of diffusion."
+                      critical_scaling_kappa_power:
+                        type: number
+                        description: "xi_power: kappa ~ xi^power."
+                      critical_scaling_tauq_power:
+                        type: number
+                        description: "xi_power: tau_q ~ xi^power."
                       critical_scaling:
                         type: boolean
                         default: false
@@ -1051,6 +1198,30 @@ properties:
                           muB:
                             type: number
                             description: "Gaussian width in muB around the critical point (MeV)."
+                      regulator:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          enabled:
+                            type: boolean
+                            default: false
+                            description: "Enable the diffusion-current regulator."
+                          chi0:
+                            type: number
+                            default: 10.0
+                            description: "Overall regulation strength (dimensionless)."
+                          e0:
+                            type: number
+                            default: 0.1
+                            description: "Critical energy density e_0 (GeV/fm^3)."
+                          xi0:
+                            type: number
+                            default: 0.01
+                            description: "Regulator width parameter xi_0 (GeV/fm^3)."
+                          rq_max:
+                            type: number
+                            default: 1.0
+                            description: "Maximum allowed r_q (dimensionless)."
               source:
                 type: object
                 properties:
@@ -1061,16 +1232,20 @@ properties:
                     description: "Type of source term in hydrodynamics."
                   model:
                     type: string
-                    enum: [AMPT, JEWEL, SMASH, BBMG,toy_model, default]
+                    enum: [AMPT, SMASH, MCGLB, BBMG, default]
                     default: default
-                    description: "Model used for source term."
+                    description: "Model used for source term (type ic: AMPT, SMASH or MCGLB; type jet: BBMG)."
                   smearing_radius:
                     type: number
-                    default: 1.0
-                    description: "Smearing radius for source term in fm."
-                  file_path:
+                    default: 0.5
+                    description: "Transverse smearing radius for source term in fm."
+                  smearing_radius_eta:
+                    type: number
+                    default: 0.5
+                    description: "Longitudinal (eta) smearing radius for source term."
+                  file:
                     type: string
-                    default: ""
+                    default: "disabled"
                     description: "Path to the source term file."
                   normalization:
                     type: number
@@ -1084,37 +1259,186 @@ properties:
                     type: boolean
                     default: false
                     description: "Enable electric charge source term."
-                  enable_strange:
+                  enable_strangeness:
                     type: boolean
                     default: false
-                    description: "Enable strange charge source term."
+                    description: "Enable strangeness source term."
+                  propagate:
+                    type: boolean
+                    default: false
+                    description: "If true, sources propagate and deplete like jets."
+                  loss_coefficient:
+                    type: number
+                    default: 0.0
+                    description: "propagate: constant loss rate, dE = loss_coefficient * dt (fm^-2)."
+                  deposit_steps:
+                    type: integer
+                    default: 1
+                    description: "Number of timesteps over which a source deposits."
+                  test_particles:
+                    type: number
+                    description: "Divide each deposit by this (SMASH test particles)."
+                  kernel_renormalize:
+                    type: boolean
+                    description: "Shepard-renormalize each deposit by the discrete kernel sum."
+                  min_coverage:
+                    type: number
+                    description: "kernel_renormalize: defer a deposit while its kernel coverage is below this."
+                  max_renormalization_factor:
+                    type: number
+                    description: "kernel_renormalize: cap on 1/coverage."
+                  deposit_at_rapidity:
+                    type: boolean
+                    description: "Deposit each source at eta_s = its momentum rapidity."
+                  reheat_frozen_at_birth:
+                    type: boolean
+                    description: "Particles below e_fo at tau0 may be reheated by a source deposit."
                       
               jets:
                 type: object
+                additionalProperties: false
                 properties:
                   type:
                     type: string
-                    enum: [full,source,disabled]
+                    enum: [BBMG, disabled]
                     default: disabled
-                    description: "Type of source term in hydrodynamics."
+                    description: "Jet treatment; 'BBMG' initializes and propagates BBMG jets (any non-'disabled' value works). To feed the jet energy loss back into the fluid, also set hydro.source.type=jet and hydro.source.model=BBMG."
                   Energy_scaling:
-                    type: number
+                    type: integer
                     default: 0
                     description: "Value of 'a' in the BBMG model."
                   Path_Length_scaling:
-                    type: number
-                    enum: [0,1,2]  
+                    type: integer
+                    enum: [0, 1, 2]
                     default: 1
                     description: "Value of 'z' in the BBMG model."
                   Fluctuation_parameter:
-                    type: number
+                    type: integer
                     default: 0
                     description: "Value of 'q' in the BBMG model."
-                  Phi_bins:
+                  input_mode:
+                    type: string
+                    enum: [hardcoded, file, sampled]
+                    default: hardcoded
+                    description: "Jet source: fixed parameters (hardcoded), a jets file with 'x y eta pT phi rapidity' rows (file), or random sampling over hot SPH particles (sampled)."
+                  input_file:
+                    type: string
+                    default: ""
+                    description: "Path to the jets file for input_mode 'file'. Set automatically when jets_sampling is enabled."
+                  auto_partner:
+                    type: boolean
+                    default: true
+                    description: "For file input: also create the back-to-back partner of each listed jet."
+                  pT:
                     type: number
-                    default: 7
-                    description: "Number of phi directions to initialize jets"
+                    default: 10.0
+                    description: "Jet transverse momentum in GeV (hardcoded mode)."
+                  phi:
+                    type: number
+                    default: 0.0
+                    description: "Jet azimuthal angle in rad (hardcoded mode)."
+                  rapidity:
+                    type: number
+                    default: 0.0
+                    description: "Jet rapidity (hardcoded/sampled mode)."
+                  x0:
+                    type: number
+                    default: 0.0
+                    description: "Jet production point x in fm (hardcoded mode)."
+                  y0:
+                    type: number
+                    default: 0.0
+                    description: "Jet production point y in fm (hardcoded mode)."
+                  eta0:
+                    type: number
+                    default: 0.0
+                    description: "Jet production point eta (hardcoded mode)."
+                  sampling:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      njet:
+                        type: integer
+                        default: 200000
+                        description: "Number of jets per event (sampled mode)."
+                      sample_rapidity:
+                        type: boolean
+                        default: false
+                        description: "Sample rapidity uniformly in ±rapidity_max instead of using a fixed value."
+                      rapidity_max:
+                        type: number
+                        default: 1.0
+                        description: "Maximum |rapidity| when sample_rapidity is true."
               
+          jets_sampling:
+            type: object
+            additionalProperties: false
+            properties:
+              enabled:
+                type: boolean
+                default: false
+                description: "Sample dijets from this event's collision geometry (utils/sample_dijets) and feed them to CCAKE via hydro.jets input_mode 'file'. Requires hydro.jets.type != 'disabled' and either initial_conditions type 'ampt' (vertex_source binary/minijet) or 'Trento' with ncoll:true (vertex_source trento)."
+              n_dijets:
+                type: integer
+                minimum: 1
+                default: 1
+                description: "Number of dijet pairs to sample per event."
+              pt_min:
+                type: number
+                default: 100.0
+                description: "Lower edge of the PYTHIA pT-hat window in GeV."
+              pt_max:
+                type: number
+                default: 200.0
+                description: "Upper edge of the PYTHIA pT-hat window in GeV."
+              vertex_source:
+                type: string
+                enum: [binary, minijet, trento]
+                default: binary
+                description: "Where dijet production vertices are sampled from: AMPT binary collisions (binary), AMPT minijets (minijet), or TRENTo binary collisions / ncoll_list (trento, requires TRENTo IC with ncoll:true)."
+              tau:
+                type: number
+                description: "Milne proper time (fm/c) the sampled partons are free-streamed to. Defaults to global.tau_hydro."
+              fragment:
+                type: object
+                additionalProperties: false
+                properties:
+                  enabled:
+                    type: boolean
+                    default: false
+                    description: "After CCAKE, hadronize the BBMG-quenched partons with PYTHIA8 string fragmentation (utils/fragment_jets) into jets/jet_hadrons.dat. Needs jets_sampling.enabled; CCAKE writes the partons' final state to ccake/jet_final.dat."
+                  n_samples:
+                    type: integer
+                    minimum: 1
+                    description: "Independent fragmentations of the same quenched partons. Defaults to particlization.parameters.samples when merge_into_smash is true, else 1."
+                  merge_into_smash:
+                    type: boolean
+                    default: false
+                    description: "Append fragmentation k to block '# event k' of the BQSSampler particle list (written as BQSSampler/particle_list_with_jets.dat; the original is untouched) and run SMASH on the merged list. Needs particlization BQSSampler and afterburner smash."
+                  drop_remnant_hadrons:
+                    type: boolean
+                    default: true
+                    description: "In the SMASH merge, drop hadrons flagged from_remnant (the beam-side half of a string closed with soft colour partners). jet_hadrons.dat always keeps them."
+                  remnant_energy:
+                    type: number
+                    default: 1.0
+                    description: "Energy [GeV] of each beam-side colour partner that closes a prong which cannot form a colour singlet with its partner prong."
+                  seed:
+                    type: integer
+                    minimum: 0
+                    default: 0
+                    description: "PYTHIA seed base; sample k uses seed+k. 0 draws a seed from the hardware RNG and records it in jet_hadrons.dat."
+                  stable_list:
+                    type: string
+                    enum: [smash, none]
+                    default: smash
+                    description: "'smash' keeps every species SMASH knows (models/smash/input/particles.txt) stable so SMASH decays them; 'none' switches PYTHIA decays off."
+                  pythia_extra:
+                    type: array
+                    items: { type: string }
+                    default: []
+                    description: "Extra PYTHIA readString lines, e.g. 'HadronLevel:mStringMin = 1.0'."
+
           output:
             type: object
             properties:
@@ -1138,77 +1462,35 @@ properties:
                 type: boolean
                 default: false
                 description: "Check for causality violations during the simulation."
-              
+              causality_minimal:
+                type: boolean
+                default: false
+                description: "Run the reduced (minimal) causality check instead of the full one."
+              causality_minimal_stride:
+                type: integer
+                default: 20
+                description: "Timestep stride for the minimal causality check."
+              evolution_stride:
+                type: integer
+                default: 1
+                description: "Write evolution output every N timesteps."
+              get_neighbors:
+                type: boolean
+                default: false
+                description: "Dump each particle's SPH neighbor list (debug)."
+              jet_evolution:
+                type: boolean
+                default: false
+                description: "Dump per-step jet state (jet_state_*.dat) when jets are active."
+
 
       particlization:
         type: object
         properties:
           type:
             type: string
-            enum: [is3d, analytical, BQSSampler]      
+            enum: [analytical, BQSSampler, none]   # none to disable
         allOf:
-          # ---- iS3D ----
-          - if:
-              properties: { type: { const: is3d } }
-            then:
-              properties:
-                parameters:
-                  type: object
-                  additionalProperties: false
-                  properties:
-                    keep_result:
-                      type: boolean
-                      default: false
-                      description: "If true, persist the sampled particle list (particle_list_osc.dat) to the top-level output dir so it survives end-of-run cleanup."
-                    input_file:
-                      type: string
-                      default: default
-                      description: "Path to freezeout surface file for iS3D."
-                    operation: { type: integer, enum: [0,1,2], default: 2 }
-                    mode:
-                      anyOf:
-                        - { type: string, enum: ["default"] }
-                        - { type: integer, enum: [0,1,2,3,4,5,6,7,8,9,10] }
-                      default: "default"
-                    hrg_eos: { type: integer, enum: [1,2,3], default: 2 }
-                    set_FO_temperature: { type: integer, enum: [0,1], default: 0 }
-                    T_switch: { type: number, default: 0.150 }
-                    dimension: { type: integer, enum: [2,3], default: 2 }
-                    df_mode: { type: integer, default: 8 }
-                    include_baryon: { type: integer, default: 1 }
-                    include_bulk_deltaf: { type: integer, default: 0 }
-                    include_shear_deltaf: { type: integer, default: 1 }
-                    include_baryondiff_deltaf: { type: integer, default: 0 }
-                    regulate_deltaf: { type: integer, default: 1 }
-                    outflow: { type: integer, default: 1 }
-                    deta_min: { type: number, default: 1.0e-5 }
-                    group_particles: { type: integer, default: 0 }
-                    particle_diff_tolerance: { type: number, default: 0.01 }
-                    mass_pion0: { type: number, default: 0.180 }
-                    do_resonance_decays: { type: integer, default: 0 }
-                    lightest_particle: { type: integer, default: 111 }
-                    oversample: { type: integer, default: 1 }
-                    min_num_hadrons: { type: number, default: 1.0e+8 }
-                    max_num_samples: { type: integer, default: 1 }
-                    fast: { type: integer, default: 0 }
-                    y_cut: { type: number, default: 5.0 }
-                    seed:
-                      anyOf: [{ type: string }, { type: integer }]
-                      default: "random"
-                    test_sampler: { type: integer, default: 0 }
-                    pT_lower_cut: { type: number, default: 0.0 }
-                    pT_upper_cut: { type: number, default: 3.0 }
-                    pT_bins: { type: integer, default: 100 }
-                    y_bins: { type: integer, default: 50 }
-                    eta_cut: { type: number, default: 7.0 }
-                    eta_bins: { type: integer, default: 70 }
-                    tau_min: { type: number, default: 0.0 }
-                    tau_max: { type: number, default: 12.0 }
-                    tau_bins: { type: integer, default: 120 }
-                    r_min: { type: number, default: 0.0 }
-                    r_max: { type: number, default: 12.0 }
-                    r_bins: { type: integer, default: 60 }
-      
           # ---- BQSSampler ----
           - if:
               properties: { type: { const: BQSSampler } }
@@ -1246,11 +1528,21 @@ properties:
                     samples: { type: integer, minimum: 1, default: 100 }
                     sampling_method:
                       type: string
-                      enum: [regular, conserved_charge]
+                      enum: [regular, conserved_charge, conserved_baryon]
                       default: regular
+                    conservation_target:
+                      type: string
+                      description: >-
+                        Which charge the conserved_* sampling methods hold fixed: the
+                        surface's own Cooper-Frye integral, or the B/S/Q in the surface
+                        file header (the initial-state charge, part of which never crosses
+                        the freeze-out surface)
+                      enum: [surface, header]
+                      default: surface
                     delta_f_shear: { type: boolean, default: false }
                     delta_f_diffusion: { type: boolean, default: false }
                     delta_f_bulk: { type: boolean, default: false }
+                    delta_f_bulk_form: { type: string, enum: [grad, ce], description: "bulk delta-f form: grad (14-moment, sampler default) or ce (Chapman-Enskog); omitted = grad" }
                     normalize_deltaf: { type: boolean, default: false }
                     seed:
                       anyOf: [{ type: string }, { type: integer }]
@@ -1260,6 +1552,30 @@ properties:
                     tables_path: { type: string, default: default }
                     position_smearing: { type: number, default: 0.001 }
                     eos_column: { type: boolean, default: true, description: "Read EoS type flag (col 44) from freeze-out surface file; set false for old files without this column." }
+                    sample_negative: { type: boolean, description: "Also sample the negative Cooper-Frye contributions (p.dSigma < 0) into negative_output_file; the spectrum is then output minus negative. Unset: BQSSampler's default, false." }
+                    negative_output_file: { type: string, description: "File for sample_negative. Unset: negative_particle_list.dat beside output_file." }
+                    skip_negative_udsigma: { type: boolean, description: "Skip cells with u.dSigma < 0. Unset: BQSSampler's default, true." }
+                    delta_f_charges: { type: string, description: "Label of the delta-f coefficient tables to read (deltaf_coeff_generator's charge_label). Unset: the default tables." }
+                    # ---- hadron-gas model (EoS consistency) ----
+                    # The hydro EoS is a QvdW-HRG; an ideal-HRG sampler over-produces baryons.
+                    hrg_model:
+                      type: string
+                      enum: [ideal, qvdw]
+                      default: ideal
+                      description: "Hadron gas: 'ideal' (Fermi/Bose) or 'qvdw' (quantum van der Waals), which reads a table made by BQSSampler's qvdw_table_generator (qvdw_table)."
+                    qvdw_table:
+                      type: string
+                      description: "qvdw: the table written by BQSSampler's qvdw_table_generator (qvdw_hrg_<label>.dat, with its .bin beside it). Required with hrg_model qvdw."
+                    qvdw_match_tmu:
+                      type: boolean
+                      default: false
+                      description: "qvdw: re-solve (T, muB) per surface cell so the QvdW gas reproduces that cell's own (e, n_B)."
+                    qvdw_outside_policy:
+                      type: string
+                      enum: [edge, hydro]
+                      description: "qvdw: a cell outside the table takes the table's edge or the hydro's (T, mu). Unset: BQSSampler's default, edge."
+                    qvdw_inverse_ne: { type: integer, minimum: 1, description: "qvdw_match_tmu: e points of the inverse table. Unset: BQSSampler's default, 300." }
+                    qvdw_inverse_nn: { type: integer, minimum: 1, description: "qvdw_match_tmu: n_B points of the inverse table. Unset: BQSSampler's default, 400." }
       
           # ---- analytical ----
           - if:
@@ -1361,6 +1677,9 @@ properties:
                       properties:
                         No_Collisions:         { type: boolean, default: false }
                         Force_Decays_At_End:   { type: boolean, default: false }
+                        NNbar_Treatment:       { type: string }
+                        Multi_Particle_Reactions: { type: array, items: { type: string } }
+                        Included_2to2:         { type: array, items: { type: string } }
                     Modi:
                       type: object
                       properties:
@@ -1414,7 +1733,7 @@ properties:
         properties:
           type:
             type: string
-            enum: [qvector_writter]
+            enum: [qvector_writter, none]   # none to disable
           parameters:
             type: object
             properties:

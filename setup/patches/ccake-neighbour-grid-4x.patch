@@ -1,0 +1,14 @@
+diff --git a/src/system_state.cpp b/src/system_state.cpp
+index 29992344..18358001 100644
+--- a/src/system_state.cpp
++++ b/src/system_state.cpp
+@@ -679,7 +679,8 @@ void SystemState<D>::reset_neighbour_list(){
+ 
+ 
+   for(int idir=0; idir<3; ++idir)
+-    min_pos[idir] *= 2.; //Grid must be 100% extensiveger ///TODO: Allow this to be an optional input parameter
++    min_pos[idir] *= 4.; //neighbour grid = 4x initial domain, so the post-freeze-out
++                         //remnant can expand without running off it ///TODO: make this an input parameter
+   if (settingsPtr->coordinate_system == "cartesian"){
+     //extend the grid 
+     for(int idir=0; idir<3; ++idir)

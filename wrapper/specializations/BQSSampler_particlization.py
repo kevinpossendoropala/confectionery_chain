@@ -43,6 +43,13 @@ class BQSSamplerParticlization(Particlization):
                 "tables",
                 "BQSSampler"
             )
+        if p.get('hrg_model', 'ideal') == 'qvdw':
+            table = p.get('qvdw_table')
+            if not table:
+                raise ValueError("hrg_model qvdw needs qvdw_table: the table written by BQSSampler's "
+                                 "qvdw_table_generator (see models/BQSSampler/qvdw_table_generator).")
+            if not os.path.isfile(table):
+                raise ValueError(f"qvdw_table {table} is not a file.")
         print("BQSSampler particlization validation passed.")
 
     def generate_seed(self) -> int:
@@ -71,12 +78,17 @@ class BQSSamplerParticlization(Particlization):
         cfg_file = self.create_temp_config(seed, event_id, tmpdir)
 
         # Copy executable to tmpdir and make it executable
-        exe_src = os.path.join(
+        # BQSSAMPLER_BIN pins a versioned binary so a rebuild of the working tree
+        # mid-campaign cannot silently change what a running campaign is sampling with
+        # (the QvdW code is uncommitted; the build/ copy tracks the tree).
+        exe_src = os.environ.get("BQSSAMPLER_BIN") or os.path.join(
             self.config['global']['basedir'],
             "models", "BQSSampler", "build", "particlizer"
         )
         print(f"BQSSampler executable: {exe_src}")
-        exe_tmp = os.path.join(tmpdir, os.path.basename(exe_src))
+        # copy under a FIXED name: the run command below is './particlizer', so a
+        # versioned BQSSAMPLER_BIN (e.g. particlizer_20260828_qvdw) must not change it
+        exe_tmp = os.path.join(tmpdir, "particlizer")
         shutil.copy(exe_src, exe_tmp)
         os.chmod(exe_tmp, 0o755)
 
@@ -158,6 +170,8 @@ class BQSSamplerParticlization(Particlization):
                 f.write(f"delta_f_diffusion {_bool(p.get('delta_f_diffusion', False))}\n")
                 f.write(f"delta_f_bulk {_bool(p.get('delta_f_bulk', False))}\n")
                 f.write(f"normalize_deltaf {_bool(p.get('normalize_deltaf', False))}\n")
+                if p.get('delta_f_bulk_form'):      # grad (14-moment, sampler default) | ce (Chapman-Enskog); written only when set
+                    f.write(f"delta_f_bulk_form {p['delta_f_bulk_form']}\n")
                 f.write(f"y_max {p['y_max']}\n")
                 f.write(f"seed {seed}\n")
                 f.write(f"input_file {p['input_file']}\n")
@@ -165,6 +179,30 @@ class BQSSamplerParticlization(Particlization):
                 f.write(f"tables_path {p['tables_path']}\n")
                 f.write(f"position_smearing {p.get('position_smearing', 0.001)}\n")
                 f.write(f"eos_column {_bool(p.get('eos_column', True))}\n")
+                f.write(f"conservation_target {p.get('conservation_target', 'surface')}\n")
+                # written only when set: unset, BQSSampler's own default
+                for key in ('sample_negative', 'skip_negative_udsigma'):
+                    if p.get(key) is not None:
+                        f.write(f"{key} {_bool(p[key])}\n")
+                if p.get('sample_negative'):
+                    negative = p.get('negative_output_file') or os.path.join(
+                        os.path.dirname(p['output_file']), 'negative_particle_list.dat')
+                    f.write(f"negative_output_file {negative}\n")
+                if p.get('delta_f_charges'):
+                    f.write(f"delta_f_charges {p['delta_f_charges']}\n")
+                # ---- hadron-gas model ----
+                # Only emitted when the scenario asks for a non-ideal gas, so existing
+                # scenarios produce a byte-identical config and cannot silently change.
+                hrg = p.get('hrg_model', 'ideal')
+                if hrg != 'ideal':
+                    f.write(f"hrg_model {hrg}\n")
+                    # the QvdW gas is read from a table made by qvdw_table_generator
+                    # (BQSSampler since 2026-12; the vdw_* keys it computed it from are gone)
+                    f.write(f"qvdw_table {p['qvdw_table']}\n")
+                    f.write(f"qvdw_match_tmu {_bool(p.get('qvdw_match_tmu', False))}\n")
+                    for key in ('qvdw_outside_policy', 'qvdw_inverse_ne', 'qvdw_inverse_nn'):
+                        if p.get(key) is not None:
+                            f.write(f"{key} {p[key]}\n")
 
         # Write to tmpdir (used by the run) and also save a copy to output/configs
         _write_cfg(run_cfg_file)

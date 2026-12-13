@@ -1,42 +1,43 @@
 [submodule "models/trento"]
 	path = models/trento
-	url = git@github.com:the-nuclear-confectionery/trento.git
-	branch = cpp
+	url = https://github.com/the-nuclear-confectionery/trento.git
+	branch = main
 [submodule "models/CCAKE"]
 	path = models/CCAKE
-	url = git@github.com:the-nuclear-confectionery/CCAKE.git
+	url = https://github.com/the-nuclear-confectionery/CCAKE.git
 	branch = main
 [submodule "models/smash"]
 	path = models/smash
-	url = git@github.com:the-nuclear-confectionery/smash.git
-[submodule "models/iS3D"]
-	path = models/iS3D
-	url = git@github.com:the-nuclear-confectionery/iS3D.git
-	branch = master
+	url = https://github.com/the-nuclear-confectionery/smash.git
+	branch = main
 [submodule "models/ICCING"]
 	path = models/ICCING
-	url = git@github.com:the-nuclear-confectionery/ICCING.git
-	branch =  dba17456a1a213ffc36399548064fef02096aff4
+	url = https://github.com/the-nuclear-confectionery/ICCING.git
+	branch = main
 [submodule "models/AMPTGenesis"]
 	path = models/AMPTGenesis
-	url = git@github.com:the-nuclear-confectionery/AMPTGenesis.git
-	branch = cartesian
+	url = https://github.com/the-nuclear-confectionery/AMPTGenesis.git
+	branch = main
 [submodule "models/freestream"]
 	path = models/freestream
-	url = git@github.com:Duke-QCD/freestream.git
+	url = https://github.com/Duke-QCD/freestream.git
 [submodule "models/qvector_writter"]
 	path = models/qvector_writter
-	url = git@github.com:the-nuclear-confectionery/qvector_writter.git
+	url = https://github.com/the-nuclear-confectionery/qvector_writter.git
 	branch = main
 [submodule "analysis/qvector_analysis"]
 	path = analysis/qvector_analysis
-	url = git@github.com:the-nuclear-confectionery/qvector_analysis.git
-	branch = main
+	url = https://github.com/the-nuclear-confectionery/qvector_analysis.git
+	branch = overhaul-with-centrality
 [submodule "models/decays"]
 	path = models/decays
-	url = git@github.com:the-nuclear-confectionery/decays.git
+	url = https://github.com/the-nuclear-confectionery/decays.git
 	branch = nuc
 [submodule "models/BQSSampler"]
 	path = models/BQSSampler
-	url = git@github.com:the-nuclear-confectionery/BQSSampler.git
+	url = https://github.com/the-nuclear-confectionery/BQSSampler.git
+	branch = main
+[submodule "models/AMPT"]
+	path = models/AMPT
+	url = https://github.com/the-nuclear-confectionery/AMPT.git
 	branch = main

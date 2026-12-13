@@ -1,0 +1,17 @@
+# NAME MASS[GEV] WIDTH[GEV] PARITY PDG
+# A few lines in the format of SMASH's input/particles.txt, for the parser test.
+
+########## unflavored mesons ##########
+
+π               0.138   7.7e-9   -       111     211
+ρ               0.776   0.148    -       113     213     # mass required by EOS code
+#^ a comment line between entries
+
+########## strange mesons ##########
+
+K               0.494   5.3e-17  -       311     321
+
+########## baryons ##########
+
+N               0.938   0        +      2212    2112
+Λ               1.116   0        +      3122

@@ -1,3 +1,4 @@
+import math
 import warnings
 import os
 import shutil
@@ -21,14 +22,18 @@ def read_sparse_trento_file(path: str) -> dict:
         event_num  dxy  mult  xmin  ymin
 
     Data lines:
-        x  y  value   (only non-zero cells are listed)
+        row_coord  col_coord  value   (only non-zero cells are listed)
+
+    TRENTo writes its TR_[iy][ix] grid row by row, so the first coordinate is
+    the row's (y) and the second the column's (x), both at the cell's lower
+    corner, even though TRENTo names the first one xcoor.
 
     Returns a dict with keys:
         dxy, mult, xmin, ymin, n_steps, grid (2-D numpy array, shape [n_steps, n_steps])
 
-    The grid is indexed as grid[ix, iy] where:
-        x = xmin + ix * dxy
-        y = ymin + iy * dxy
+    The grid is laid out as TRENTo stores it, grid[iy, ix], with cell centres
+        x = xmin + (ix + 1/2) * dxy
+        y = ymin + (iy + 1/2) * dxy
     """
     with open(path, 'r') as f:
         lines = f.readlines()
@@ -43,10 +48,9 @@ def read_sparse_trento_file(path: str) -> dict:
     xmin = float(header[3])
     ymin = float(header[4])
 
-    # Grid runs from xmin to -xmin (symmetric), step dxy
-    # n_steps = round(2*|xmin| / dxy) + 1, matching Trento's write_sparse_file
+    # xmin = -nsteps*dxy/2 is the grid's outer edge (Trento's write_sparse_file)
     xmax   = -xmin
-    n_steps = int(round(2.0 * xmax / dxy)) + 1
+    n_steps = int(round(2.0 * xmax / dxy))
 
     grid = np.zeros((n_steps, n_steps), dtype=np.float64)
 
@@ -55,11 +59,11 @@ def read_sparse_trento_file(path: str) -> dict:
         if not line:
             continue
         parts = line.split()
-        x, y, val = float(parts[0]), float(parts[1]), float(parts[2])
+        y, x, val = float(parts[0]), float(parts[1]), float(parts[2])
         ix = int(round((x - xmin) / dxy))
         iy = int(round((y - ymin) / dxy))
         if 0 <= ix < n_steps and 0 <= iy < n_steps:
-            grid[ix, iy] = val
+            grid[iy, ix] = val
 
     return {
         'dxy':    dxy,
@@ -102,12 +106,12 @@ def read_ncoll_list_file(ncoll_list_path: str) -> np.ndarray:
 
 def save_sparse_trento_file(path: str, grid_dict: dict, event_num: int = 0,
                              threshold: float = 0.0) -> None:
-    """Write a dense numpy grid to TRENTo sparse format.
+    """Write a dense numpy grid to TRENTo sparse format, exactly as TRENTo does.
 
     Parameters
     ----------
     path       : output file path
-    grid_dict  : dict as returned by ``read_sparse_trento_file`` or ``compute_ncoll_grid``
+    grid_dict  : dict as returned by ``read_sparse_trento_file`` (grid[iy, ix])
     event_num  : event number written in the header (default 0)
     threshold  : cells with value <= threshold are skipped (default 0)
     """
@@ -120,13 +124,30 @@ def save_sparse_trento_file(path: str, grid_dict: dict, event_num: int = 0,
     with open(path, 'w') as f:
         f.write(f"{event_num} {dxy} {mult} {xmin} {ymin}\n")
         n = grid.shape[0]
-        for ix in range(n):
-            x = xmin + ix * dxy
-            for iy in range(n):
-                val = grid[ix, iy]
+        for iy in range(n):
+            y = ymin + iy * dxy
+            for ix in range(n):
+                val = grid[iy, ix]
                 if val > threshold:
-                    y = ymin + iy * dxy
-                    f.write(f"{x} {y} {val}\n")
+                    x = xmin + ix * dxy
+                    f.write(f"{y} {x} {val}\n")   # row (y) first, as TRENTo writes
+
+SHIPPED_ENTROPY_DICT = os.path.join('misc', 'PbPb_5020_sigma0d30_3M.dat')
+
+
+def centrality_requested(params):
+    """TRENTo selects a centrality class unless centrality-min and -max are both negative."""
+    return not (params['centrality-min'] < 0 and params['centrality-max'] < 0)
+
+
+def entropy_dict_path(params, basedir):
+    """The entropy dictionary as TRENTo must see it: a relative path is taken from basedir
+    (TRENTo runs in the event directory). 'default' means none."""
+    path = params['entropy-dict-dir']
+    if path == 'default' or os.path.isabs(path):
+        return path
+    return os.path.join(basedir, path)
+
 
 class TrentoInitialCondition(InitialCondition):
     def validate(self):
@@ -143,18 +164,23 @@ class TrentoInitialCondition(InitialCondition):
             self.config['global']['grid']['step_eta'] = 0
 
 
-        #check for entropy dict
-        if self.config['input']['initial_conditions']['parameters']['entropy-dict-dir'] == 'default':
-            #check if centrality min and max are positive
-            if self.config['input']['initial_conditions']['parameters']['centrality-min'] > 0 or self.config['input']['initial_conditions']['parameters']['centrality-max'] > 0:
-                #warn and then set them to negative to generate random centrality
-                self.config['input']['initial_conditions']['parameters']['centrality-min'] = -1
-                self.config['input']['initial_conditions']['parameters']['centrality-max'] = -10
-                print("Warning: Centrality min and max are positive, but no entropy dict provided. Setting them to negative to generate random centrality.")
-            else:
-                self.config['input']['initial_conditions']['parameters']['entropy-dict-dir'] = os.path.join(self.config['global']['basedir'], 'misc', 'PbPb_5020_sigma0d30_3M.dat')
-                print("Warning: No entropy dict provided, using default PbPb_5020_sigma0d30_3M.dat.")
-                
+        # A centrality class needs an entropy dictionary. Until 2026-12 the chain reset the
+        # class to minimum bias when none was given, so such a config never ran the class
+        # it asked for; now it stops.
+        params = self.config['input']['initial_conditions']['parameters']
+        if centrality_requested(params):
+            if params['entropy-dict-dir'] == 'default':
+                raise ValueError(
+                    f"TRENTo: centrality-min = {params['centrality-min']} and centrality-max = "
+                    f"{params['centrality-max']} select a centrality class, which needs an entropy "
+                    "dictionary, but entropy-dict-dir is not set. Set it (the chain ships "
+                    f"{SHIPPED_ENTROPY_DICT}, for Pb+Pb at 5.02 TeV with nucleon-width 0.3; a "
+                    "relative path is taken from global.basedir), or set both centrality-min and "
+                    "centrality-max negative for minimum bias between b-min and b-max.")
+            path = entropy_dict_path(params, self.config['global']['basedir'])
+            if not os.path.isfile(path):
+                raise ValueError(f"TRENTo: entropy-dict-dir {path} is not a file.")
+
 
         print("Base validation for TRENTo completed.")
 
@@ -174,13 +200,16 @@ class TrentoInitialCondition(InitialCondition):
             raise ValueError("create_temp_config should only be called when TRENTo is the active IC.")
 
         params = self.config['input']['initial_conditions']['parameters']
-        #outputdir + event_(event_id) + /trento, sum the strings 
-        output_dir = os.path.join(self.config['global']['output'], "event_" + str(event_id), 'trento')
-        os.makedirs(output_dir, exist_ok=True)
+        event_dir = os.path.join(self.config['global']['output'], "event_" + str(event_id))
+        os.makedirs(os.path.join(event_dir, 'trento'), exist_ok=True)
 
-        #check for freeestreaming
+        # TRENTo runs in the event directory (see run) and gets its output path relative to
+        # it: TRENTo treats any output path containing ".h" as an HDF5 file and then writes
+        # no text files, so an absolute path through a directory such as "runs.hydro" would
+        # lose the output.
+        output_dir = 'trento'
         if self.config['input'].get('preequilibrium', {}).get('type') == 'freestreaming':
-            output_dir = os.path.join(self.config['global']['output'], "event_" + str(event_id), 'trento', 'ic.hdf')
+            output_dir = os.path.join('trento', 'ic.hdf')
 
         config_dir = os.path.join(self.config['global']['output'], "event_" + str(event_id), 'configs')
         os.makedirs(config_dir, exist_ok=True)
@@ -194,7 +223,7 @@ class TrentoInitialCondition(InitialCondition):
             f.write(f"projectile = {params['ion_A']['species']}\n")
             f.write(f"projectile = {params['ion_B']['species']}\n")  # Fixed duplicate "projectile"
             f.write(f"number-events = {params['number-events']}\n")
-            f.write(f"entropy-dict-dir = {params['entropy-dict-dir']}\n")
+            f.write(f"entropy-dict-dir = {entropy_dict_path(params, self.config['global']['basedir'])}\n")
             f.write(f"output = {output_dir}\n")
             f.write(f"quiet = {str(params['quiet']).lower()}\n")
             f.write(f"no-header = {str(params['no-header']).lower()}\n")
@@ -236,16 +265,24 @@ class TrentoInitialCondition(InitialCondition):
             return
 
         seed = self.generate_seed()
-        config_file_path = self.create_temp_config(seed, event_id)
+        # absolute: TRENTo runs in the event directory
+        config_file_path = os.path.abspath(self.create_temp_config(seed, event_id))
         tmp_trento_dir = os.path.join(self.config['global']['tmp'], "event_" + str(event_id), 'trento')
         output_file = os.path.join(os.path.dirname(tmp_trento_dir), f'trento_output_{event_id}.txt')
 
         ## Run TRENTo
         # trento executable from basedir
         trento_executable = self.config['global']['basedir'] + '/models/trento/build/src/trento'
-        command = f"{trento_executable} -c {config_file_path} > {output_file}"
-        print(f"Running: {command}")
-        os.system(command)
+        print(f"Running: {trento_executable} -c {config_file_path} > {output_file}")
+        event_dir = os.path.join(self.config['global']['output'], "event_" + str(event_id))
+        with open(output_file, 'w') as f:
+            result = subprocess.run([trento_executable, '-c', config_file_path],
+                                    stdout=f, stderr=subprocess.STDOUT, cwd=event_dir)
+        if result.returncode != 0:
+            with open(output_file) as f:
+                tail = f.read()[-2000:]
+            raise RuntimeError(
+                f"TRENTo failed (exit {result.returncode}) — tail of {output_file}:\n{tail}")
 
         # Parse the output and insert results into the database
         events_data = self.parse_output(output_file)
@@ -373,39 +410,52 @@ class TrentoInitialCondition(InitialCondition):
         return positions
 
     def convert_to_ccake(self, input_file, output_file, sparse_output):
-        """Convert the TRENTo output to CCAKE input format."""
-        stepx = self.config['global']['grid']['step_x']
-        stepy = stepx  # Assuming same step size in x and y
-        stepEta = 0.1
-        xmax = self.config['global']['grid']['x_max']
-        xmin = -xmax
-        ymin = -xmax
-        etamin = -0.5
+        """Convert the TRENTo output to CCAKE input format, in TRENTo's own frame.
 
+        TRENTo stores its grid as TR_[iy][ix] (event.cxx): a row is one y, a
+        column one x, and the impact parameter lies along x (the binary-collision
+        list ncoll_list*.dat is in the same frame). Positions written here are
+        cell centres, where TRENTo evaluated the profile:
+        (i + 1/2)*step - xymax, with xymax = nsteps*step/2.
+        """
+        step = self.config['global']['grid']['step_x']  # TRENTo grids are square
+        stepEta = 0.1
+        etamin = -0.5
 
         with open(input_file, 'r') as infile:
             lines = infile.readlines()
 
-        with open(output_file, 'w') as outfile:
-            outfile.write(f"#0 {stepx} {stepy} {stepEta} 0 {xmin} {ymin} {etamin}\n")
+        rows = []
+        if sparse_output:
+            # TRENTo's write_sparse_file walks the grid row by row and writes
+            # "<row coord> <column coord> value", i.e. "y x value" despite naming
+            # the first one xcoor, both at the cell's lower corner (from -xymax).
+            # The optional header line has 5 fields, so keep exactly the 3-field
+            # lines: works with and without no-header, never drops a data line.
+            nsteps = math.ceil(2.0 * self.config['global']['grid']['x_max'] / step)
+            for line in lines:
+                fields = line.split()
+                if len(fields) != 3 or fields[0].startswith('#'):
+                    continue
+                try:
+                    y, x, eps = map(float, fields)
+                except ValueError:
+                    continue
+                rows.append((x + 0.5 * step, y + 0.5 * step, eps))
+        else:
+            # Dense block grid: one data row per y, one column per x. '#' header
+            # lines are excluded from the row count.
+            data = [line.split() for line in lines
+                    if line.strip() and not line.lstrip().startswith('#')]
+            nsteps = len(data)
+            xymax = 0.5 * nsteps * step
+            for iy, eps_values in enumerate(data):
+                y = (iy + 0.5) * step - xymax
+                for ix, eps in enumerate(eps_values):
+                    rows.append(((ix + 0.5) * step - xymax, y, eps))
 
-            if sparse_output:
-                # Parse sparse output: expect (x, y, eps) format
-                for line in lines[1:]:  # Skip header
-                    if line.startswith("#"):
-                        continue
-                    try:
-                        x, y, eps = map(float, line.split())
-                        outfile.write(f"{x} {y} 0 {eps} 0 0 0 0 0 0 0 0 0 0 0 0 0\n")
-                    except ValueError:
-                        continue
-            else:
-                # Parse dense grid
-                for ix, line in enumerate(lines):
-                    if line.startswith("#"):
-                        continue
-                    x = xmin + ix * stepx
-                    eps_values = line.split()
-                    for iy, eps in enumerate(eps_values):
-                        y = ymin + iy * stepy
-                        outfile.write(f"{x} {y} 0 {eps} 0 0 0 0 0 0 0 0 0 0 0 0 0\n")
+        first_centre = round(0.5 * step - 0.5 * nsteps * step, 12)
+        with open(output_file, 'w') as outfile:
+            outfile.write(f"#0 {step} {step} {stepEta} 0 {first_centre} {first_centre} {etamin}\n")
+            for x, y, eps in rows:
+                outfile.write(f"{round(x, 12)} {round(y, 12)} 0 {eps} 0 0 0 0 0 0 0 0 0 0 0 0 0\n")

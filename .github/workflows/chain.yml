@@ -1,0 +1,134 @@
+# The whole chain: every module built from its pinned commit with ./chain install, then
+# the tiny T1 chains (tests/t1). Nightly, by hand, and on pull requests that touch the
+# installation, the wrapper or the module pins.
+#
+# The conda env, with the dependencies ./chain install builds into it (Kokkos, Cabana,
+# HepMC3, PYTHIA), is cached and rebuilt when environment.yaml or setup/ change. The
+# modules are rebuilt every run, through ccache.
+name: Chain
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".gitmodules"
+      - "environment.yaml"
+      - "chain"
+      - "setup/**"
+      - "wrapper/**"
+      - "tests/conftest.py"
+      - "tests/t1/**"
+      - ".github/workflows/chain.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chain-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    # a login shell, so the micromamba hook from init-shell is loaded
+    shell: bash -el {0}
+
+env:
+  ENV_PREFIX: /home/runner/chain-env
+  CHAIN_JOBS: "4"
+  PYTHONNOUSERSITE: "1"
+  CCACHE_DIR: /home/runner/.ccache
+  CCACHE_MAXSIZE: 3G
+  CMAKE_C_COMPILER_LAUNCHER: ccache
+  CMAKE_CXX_COMPILER_LAUNCHER: ccache
+  CMAKE_Fortran_COMPILER_LAUNCHER: ccache
+
+jobs:
+  chain:
+    name: install + t1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      # The env, the module builds and SMASH need more room than the runner leaves free.
+      - name: Free disk space
+        shell: bash
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Install ccache
+        shell: bash
+        run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends ccache
+
+      - uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
+        with:
+          micromamba-version: 2.10.0-0
+          init-shell: bash
+
+      - name: Restore the env
+        id: env-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.ENV_PREFIX }}
+          key: chain-env-${{ hashFiles('environment.yaml', 'setup/common.sh', 'setup/env.sh', 'setup/deps/*.sh', 'models/CCAKE/ci/cabana-0.8.0-verletlist.patch') }}
+
+      - name: Create the env
+        if: steps.env-cache.outputs.cache-hit != 'true'
+        run: micromamba create -y -p "$ENV_PREFIX" -f environment.yaml
+
+      - name: Restore the compiler cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: chain-ccache-${{ github.run_id }}
+          restore-keys: chain-ccache-
+
+      - name: ./chain install
+        run: |
+          micromamba activate "$ENV_PREFIX"
+          ccache --zero-stats
+          ./chain install
+          ccache --show-stats
+
+      # Saved only when the install went through, so a broken env is never cached.
+      - name: Save the env
+        if: steps.env-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.ENV_PREFIX }}
+          key: ${{ steps.env-cache.outputs.cache-primary-key }}
+
+      - name: Save the compiler cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: chain-ccache-${{ github.run_id }}
+
+      - name: ./chain doctor
+        run: |
+          micromamba activate "$ENV_PREFIX"
+          ./chain doctor
+
+      - name: T1 tiny chains
+        run: |
+          micromamba activate "$ENV_PREFIX"
+          # TRENTo makes its cache folder without its parents (docs/KNOWN_ISSUES.md #6)
+          mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}"
+          python -m pytest tests/t1 -v -rs --basetemp="$RUNNER_TEMP/t1"
+
+      - name: Keep the logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chain-logs
+          path: |
+            setup/logs/
+            ${{ runner.temp }}/t1/**/*.log
+          if-no-files-found: ignore
+          retention-days: 14

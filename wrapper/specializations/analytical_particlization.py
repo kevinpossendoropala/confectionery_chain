@@ -6,6 +6,17 @@ from stages.particlization import Particlization
 from utils.db import insert_particlization
 
 
+
+def run_fo(tmpdir):
+    """Run the analytical Cooper-Frye program ./fo in tmpdir; stop if it fails.
+
+    (Until 2026-12 its exit status was not checked, and a failed run went on with the
+    spectra of an earlier one, or stopped later at a missing file.)"""
+    print(f"Running command: ./fo in {tmpdir}")
+    result = subprocess.run(["./fo"], cwd=tmpdir)
+    if result.returncode != 0:
+        raise RuntimeError(f"analytical particlization: ./fo in {tmpdir} failed (exit {result.returncode})")
+
 class AnalyticalParticlization(Particlization):
 
     def validate(self, event_id: int):
@@ -90,10 +101,7 @@ class AnalyticalParticlization(Particlization):
         os.makedirs(os.path.join(tmpdir, "out", f"event_{event_id}"), exist_ok=True)
 
 
-        # Run
-        command = ["./fo"]
-        print(f"Running command: {' '.join(command)} in {tmpdir}")
-        subprocess.run(command, cwd=tmpdir)
+        run_fo(tmpdir)
 
         # Insert DB record (no explicit sample count here → use -1)
         insert_particlization(

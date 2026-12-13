@@ -1,0 +1,59 @@
+# T1: TRENTo -> ICCING only, at a fixed b = 10 fm with the binary-collision list
+# written (ncoll). test_trento_frame.py checks that ICCING's densities0.dat is in
+# TRENTo's frame: the almond is narrow along x, the impact-parameter direction,
+# exactly like the collision points in ncoll_list0.dat.
+global:
+  output: __OUTPUT__
+  tmp: __TMP__
+  basedir: __BASEDIR__
+  nevents: 1
+  grid:
+    x_max: 10.0
+    y_max: 10.0
+    eta_max: 10.0
+    step_x: 0.1     # well below nucleon-width, see pbpb_tiny.yml
+    step_y: 0.1
+    step_eta: 0.0
+  energy:
+    value: 5.02
+    unit: TeV
+  tau_hydro: 0.6
+  ion_A: Pb
+  ion_B: Pb
+
+input:
+  initial_conditions:
+    type: Trento
+    parameters:
+      ion_A: {species: Pb}
+      ion_B: {species: Pb}
+      nucleon-width: 0.5
+      constit-width: 0.5
+      normalization: 1.0    # ICCING requires TRENTo normalization = 1.0
+      ncoll: true           # write ncoll_list0.dat, TRENTo's collision points
+      centrality-min: -1    # no centrality selection: impact parameter below
+      centrality-max: -10
+      b-min: 10.0
+      b-max: 10.0
+      seed: 20261210
+
+  overlay:
+    type: ICCING
+    parameters:
+      trento_normalization: 125
+      seed: 8
+
+  preequilibrium:
+    type: none
+
+  hydrodynamics:
+    type: none
+
+  particlization:
+    type: none
+
+  afterburner:
+    type: none
+
+  analysis:
+    type: none

@@ -7,9 +7,9 @@ tables/*
 *.pyc
 *.db
 analysis/build
-models/AMPT
 models/decays/*.o
-wrapper/external_packages
+wrapper/external_packages/*
+!wrapper/external_packages/freestream.py
 .vscode
 
 # Editor / tooling
@@ -18,6 +18,20 @@ wrapper/external_packages
 
 # Build artifacts
 *.o
+*~
+utils/sample_dijets/sample_dijets
+utils/fragment_jets/fragment_jets
+models/analytical_cooperfrye/fo
+models/analytical_cooperfrye/decays/reso
+models/analytical_cooperfrye/vns/fo
+models/analytical_cooperfrye/vns_original/fo
+# SLURM job logs
+*.o[0-9][0-9][0-9][0-9]*
+*.e[0-9][0-9][0-9][0-9]*
+
+# CCAKE/AMPTGenesis write a debug.root relative to the wrapper's CWD (the
+# repo root, per the README quickstart) rather than the per-event output dir
+debug.root
 
 # Run outputs (per-run scratch, not versioned)
 db_*/
@@ -27,3 +41,7 @@ log*.dat
 # Per-run generated configs and event lists
 tmp_*.yaml
 *_event_list.txt
+repro_jets_tiny/
+
+# T2 reference data (large; see tests/t2: CHAIN_VGCC_DIR, CHAIN_GOLD_SURFACES_DIR)
+tests/t2/data/
