@@ -87,3 +87,15 @@ def written_with_hydro(tmp_path, hydrodynamics, **parameters):
 def test_the_write_cutoff_follows_the_ccake_cutoff(tmp_path):
     parser = written_with_hydro(tmp_path, {'parameters': {'energy_cutoff': 0.2}})
     assert float(parser['output']['energy_density_cutoff']) == 0.2
+
+
+def test_with_the_wvt_glass_the_whole_source_is_written(tmp_path):
+    # CCAKE makes the glass from the whole source and applies energy_cutoff afterwards
+    parser = written_with_hydro(tmp_path, {'initial_conditions': {'wvt': {'enabled': True}}})
+    assert float(parser['output']['energy_density_cutoff']) == 1e-6
+
+
+def test_an_explicit_write_cutoff_is_kept_with_the_wvt_glass(tmp_path):
+    parser = written_with_hydro(tmp_path, {'initial_conditions': {'wvt': {'enabled': True}}},
+                                energy_density_cutoff=0.01)
+    assert float(parser['output']['energy_density_cutoff']) == 0.01

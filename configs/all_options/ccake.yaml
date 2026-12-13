@@ -38,13 +38,35 @@ input:
         # max_iter: 0  # Maximum iterations of the Landau matching. | [no schema default: the module's default applies]
         # tol: 0  # Tolerance of the Landau matching. | [no schema default: the module's default applies]
         # baryon_landau: false  # Landau-match the baryon current as well. | [no schema default: the module's default applies]
+      # Adaptive WVT glass made by CCAKE from the gridded initial condition before the energy cutoff (Diehl et al., PASA 32 (2015) e048). Unset keys take CCAKE's defaults.
+      # wvt:
+        # enabled: false  # Resample the initial condition onto a WVT glass. CCAKE default: false. | [no schema default: the module's default applies]
+        # number_of_particles: 0  # Particles placed, before particles at zero density are dropped. CCAKE default: 4000. | [no schema default: the module's default applies]
+        # iterations: 0  # Relaxation iterations. CCAKE default: 100. | [no schema default: the module's default applies]
+        # tolerance: 0  # Stop once the largest step over h is below this (0: run every iteration). CCAKE default: 0. | [no schema default: the module's default applies]
+        # eta_smooth: 0  # h_i = eta_smooth (m / rho_i)^(1/D) in the relaxation. CCAKE default: 1.0. | [no schema default: the module's default applies]
+        # eta_stretch: 0  # 3D relaxation frame z = eta_stretch * eta (unset: from the kernel's smoothing lengths). | [no schema default: the module's default applies]
+        # seed: 0  # Seed of the initial placement. CCAKE default: 0. | [no schema default: the module's default applies]
+        # mu0: 0  # Initial relaxation gain, annealed to 0. CCAKE default: 0.1. | [no schema default: the module's default applies]
+        # softening_fraction: 0  # Force softening, in units of h_ij. CCAKE default: 0.1. | [no schema default: the module's default applies]
+        # max_move: 0  # Largest step per iteration, in units of h_i. CCAKE default: 0.5. | [no schema default: the module's default applies]
+        # output_file: ""  # Also write the glass to this file; a relative path is written in the event's ccake folder. | [no schema default: the module's default applies]
     parameters:
       keep_result: false  # If true, persist the freeze-out surface (freeze_out.dat) to the top-level output dir so it survives end-of-run cleanup.
       dt: 0.05  # Time step of the simulation in fm/c.
       h_T: 0.3  # Smoothing parameter in the transverse direction (in fm).
       h_eta: 0.5  # Smoothing parameter in the longitudinal direction.
       rk_order: 2  # Order of the Runge-Kutta integrator.
-      kernel_type: cubic_spline  # SPH kernel. | options: [cubic_spline]
+      kernel_type: cubic_spline  # SPH kernel. | options: [cubic_spline, quintic_spline, wendland_c2, wendland_c4, wendland_c6]
+      # kernel_correction: none  # Zeroth-order Shepard normalization of the densities. CCAKE default: none. | options: [none, shepard] | [no schema default: the module's default applies]
+      # smoothing_length_mode: constant  # constant: every particle uses h_T (and h_eta); adaptive: h_i = eta_h (nu_i/sigma_i)^(1/D). CCAKE default: constant. | options: [constant, adaptive] | [no schema default: the module's default applies]
+      # neighbor_backend: verlet  # Neighbour search with adaptive h: one cutoff from the largest h (verlet) or each particle's own (per_particle). CCAKE default: verlet. | options: [verlet, per_particle] | [no schema default: the module's default applies]
+      # variable_h_conservation: symmetric  # Adaptive h: symmetrized kernel gradients, or grad-h terms (Omega). CCAKE default: symmetric. | options: [symmetric, gradh] | [no schema default: the module's default applies]
+      # eta_h: 0  # Adaptive h: transverse smoothing scale. CCAKE default: 1.3. | [no schema default: the module's default applies]
+      # eta_h_eta: 0  # Adaptive h: longitudinal smoothing scale (0: h_eta stays fixed). CCAKE default: 0. | [no schema default: the module's default applies]
+      # h_min: 0  # Adaptive h: floor on h (0: 0.1 h_T). | [no schema default: the module's default applies]
+      # h_max: 0  # Adaptive h: ceiling on h (0: 10 h_T). | [no schema default: the module's default applies]
+      # n_neigh_target: 0  # Target neighbour count (diagnostic). CCAKE default: 20. | [no schema default: the module's default applies]
       factorized_kernel: false  # Use the factorized 3D SPH kernel W_2D(r_perp,h_T)*W_1D(deta,h_eta). Recommended for (3+1)D runs.
       energy_cutoff: 0.15  # Energy threshold (GeV/fm³) below which particles are deleted.
       max_tau: 30.0  # Maximum simulation time in fm/c.

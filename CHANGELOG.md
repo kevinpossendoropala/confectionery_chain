@@ -13,8 +13,8 @@ what changes for someone running the chain.
   (`misc/PbPb_5020_sigma0d30_3M.dat`) and really runs 0-5%. `pbpb_5p02_trento_ccake` and
   `pbpb_5p02_trento_jets` (nucleon width 0.5, for which no dictionary exists) always ran
   minimum bias, and a peripheral event can leave no cell above `energy_cutoff`, so the run
-  stops at particlization. They now select 0-5% by impact parameter (`b-max: 3.5` fm, the
-  geometric 0-5% of Pb+Pb).
+  stops at particlization. They, and the new `pbpb_5p02_trento_wvt`, now select 0-5% by
+  impact parameter (`b-max: 3.5` fm, the geometric 0-5% of Pb+Pb).
 - **ICCING ran every input event for each chain event** (`last_event` was the number of
   events minus 1). It now runs one event. ICCING main also has a CMake build and honours
   its seed, so ICCING outputs differ from the old pin.
@@ -31,19 +31,27 @@ what changes for someone running the chain.
 - **The T2 Gubser check** asked for shear `relaxation_mode: gubser`; CCAKE's value is
   `Gubser`, so the check never used the Gubser relaxation time. It now does; its
   tolerances are unchanged, and it passes them.
-- **CCAKE** main, with the corrected second-order terms of the bulk and shear equations and
-  the other fixes listed in CCAKE's history. The chain still patches its neighbour grid to
-  4x the domain (KNOWN_ISSUES #0).
+- **CCAKE** main: 4x neighbour grid (the chain's patch, now upstream), the adaptive
+  smoothing length and the WVT glass (off by default), and the fixes listed in CCAKE's
+  history. In constant mode the CCAKE physics checks reproduce their references to
+  round-off.
 
 ### Configuration
 
-- New CCAKE keys, passed on whenever they are set: `initial_conditions.freezein`, the new
-  shear, bulk, diffusion and source modes and parameters. Keys without a schema default are left to CCAKE's own default. Until now the
+- New CCAKE keys, passed on whenever they are set: `initial_conditions.wvt`,
+  `initial_conditions.freezein`, the kernel family (`kernel_type`, `kernel_correction`),
+  `smoothing_length_mode`, `neighbor_backend`, `variable_h_conservation`, `eta_h`,
+  `eta_h_eta`, `h_min`, `h_max`, the new shear, bulk, diffusion and source modes and
+  parameters. Keys without a schema default are left to CCAKE's own default. Until now the
   wrapper wrote a fixed list of keys and dropped every other one without a word.
 - CCAKE: `critical_scaling_enabled` (with `critical_scaling_local_xi0`,
   `critical_scaling_max`) replaces `critical_scaling_bulk`, which CCAKE never read; setting
   the key CCAKE reads had no effect before (KNOWN_ISSUES #3). `particlization.type` is
   gone (freeze-out is always at constant energy density; CCAKE ignored it).
+- With the WVT glass on, AMPTGenesis writes every cell above 1e-6 GeV/fm^3 unless
+  `energy_density_cutoff` is set: CCAKE makes the glass from the whole source and applies
+  `energy_cutoff` afterwards. The glass on ICCING initial conditions is refused before the
+  chain starts (CCAKE would abort).
 - ICCING: `max_charge_to_energy` (passed only when set); `t_b` accepts only 1;
   `background_points` has no effect in ICCING and is no longer passed; values with spaces
   are quoted as ICCING reads them.
@@ -59,7 +67,8 @@ what changes for someone running the chain.
 - TRENTo: `output-format` defaults to false (with true, TRENTo also writes an HDF5 file it
   refuses to overwrite on the next event); TRENTo runs in the event folder.
 - Relative paths: the TRENTo entropy dictionary, `freezein.input_file` and
-  `sigmaB_table_path` are read against `global.basedir`.
+  `sigmaB_table_path` are read against `global.basedir`; `wvt.output_file` is written in
+  the event's `ccake` folder.
 - `configs/all_options/`: keys without a schema default are written commented out, so the
   reference configs set nothing a module did not choose.
 
@@ -76,7 +85,8 @@ what changes for someone running the chain.
 
 ### New
 
-- Example `restart_from_external_trento`.
+- Examples `pbpb_5p02_trento_wvt` and `auau_19p6_ampt_wvt` (WVT glass and adaptive
+  smoothing length), `restart_from_external_trento`.
 - `utils/fragment_jets`: PYTHIA 8 fragmentation of the jet partons after CCAKE, merged into
   the SMASH input.
 - TRENTo binary collisions as a dijet vertex source.

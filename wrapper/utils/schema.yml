@@ -832,6 +832,48 @@ properties:
                   baryon_landau:
                     type: boolean
                     description: "Landau-match the baryon current as well."
+              wvt:
+                type: object
+                additionalProperties: false
+                description: >-
+                  Adaptive WVT glass made by CCAKE from the gridded initial condition before
+                  the energy cutoff (Diehl et al., PASA 32 (2015) e048). Unset keys take
+                  CCAKE's defaults.
+                properties:
+                  enabled:
+                    type: boolean
+                    description: "Resample the initial condition onto a WVT glass. CCAKE default: false."
+                  number_of_particles:
+                    type: integer
+                    description: "Particles placed, before particles at zero density are dropped. CCAKE default: 4000."
+                  iterations:
+                    type: integer
+                    description: "Relaxation iterations. CCAKE default: 100."
+                  tolerance:
+                    type: number
+                    description: "Stop once the largest step over h is below this (0: run every iteration). CCAKE default: 0."
+                  eta_smooth:
+                    type: number
+                    description: "h_i = eta_smooth (m / rho_i)^(1/D) in the relaxation. CCAKE default: 1.0."
+                  eta_stretch:
+                    type: number
+                    description: "3D relaxation frame z = eta_stretch * eta (unset: from the kernel's smoothing lengths)."
+                  seed:
+                    type: integer
+                    minimum: 0
+                    description: "Seed of the initial placement. CCAKE default: 0."
+                  mu0:
+                    type: number
+                    description: "Initial relaxation gain, annealed to 0. CCAKE default: 0.1."
+                  softening_fraction:
+                    type: number
+                    description: "Force softening, in units of h_ij. CCAKE default: 0.1."
+                  max_move:
+                    type: number
+                    description: "Largest step per iteration, in units of h_i. CCAKE default: 0.5."
+                  output_file:
+                    type: string
+                    description: "Also write the glass to this file; a relative path is written in the event's ccake folder."
           parameters:
             type: object
             required:
@@ -863,9 +905,40 @@ properties:
                 description: "Order of the Runge-Kutta integrator."
               kernel_type:
                 type: string
-                enum: [cubic_spline]
+                enum: [cubic_spline, quintic_spline, wendland_c2, wendland_c4, wendland_c6]
                 default: cubic_spline
                 description: "SPH kernel."
+              kernel_correction:
+                type: string
+                enum: [none, shepard]
+                description: "Zeroth-order Shepard normalization of the densities. CCAKE default: none."
+              smoothing_length_mode:
+                type: string
+                enum: [constant, adaptive]
+                description: "constant: every particle uses h_T (and h_eta); adaptive: h_i = eta_h (nu_i/sigma_i)^(1/D). CCAKE default: constant."
+              neighbor_backend:
+                type: string
+                enum: [verlet, per_particle]
+                description: "Neighbour search with adaptive h: one cutoff from the largest h (verlet) or each particle's own (per_particle). CCAKE default: verlet."
+              variable_h_conservation:
+                type: string
+                enum: [symmetric, gradh]
+                description: "Adaptive h: symmetrized kernel gradients, or grad-h terms (Omega). CCAKE default: symmetric."
+              eta_h:
+                type: number
+                description: "Adaptive h: transverse smoothing scale. CCAKE default: 1.3."
+              eta_h_eta:
+                type: number
+                description: "Adaptive h: longitudinal smoothing scale (0: h_eta stays fixed). CCAKE default: 0."
+              h_min:
+                type: number
+                description: "Adaptive h: floor on h (0: 0.1 h_T)."
+              h_max:
+                type: number
+                description: "Adaptive h: ceiling on h (0: 10 h_T)."
+              n_neigh_target:
+                type: integer
+                description: "Target neighbour count (diagnostic). CCAKE default: 20."
               factorized_kernel:
                 type: boolean
                 default: false
