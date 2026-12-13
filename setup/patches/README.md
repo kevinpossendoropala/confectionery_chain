@@ -11,12 +11,9 @@ inside the submodule's own repo.
   `setup/modules/bqssampler.sh`, same mechanism.
 
 ## Current patches
-- **`ccake-neighbour-grid-4x.patch`** — `src/system_state.cpp`: neighbour-grid
-  extent `2×` → `4×` the initial domain, so the post-freeze-out remnant can expand
-  without running off the grid.
-
-The jet final-state patch (parton PDG id, `jet_final.dat`) and the BQSSampler
-config-spaces patch were retired: both changes are in the modules' `main`.
+None. Retired, because the modules have the changes themselves: the 4× neighbour grid
+(`ccake-neighbour-grid-4x.patch`), the jet final state (parton PDG id, `jet_final.dat`)
+and the BQSSampler config-spaces patch.
 
 ## Regenerating a patch
 From a submodule with the change in its working tree:

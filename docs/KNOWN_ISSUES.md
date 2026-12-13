@@ -8,7 +8,8 @@ new findings here rather than scattering them across commit messages.
 
 ## 0. CCAKE segfaults on grid overflow (size the grid generously)
 
-**Status:** open, mitigated by config. **Severity:** hard crash (SIGSEGV) mid-run.
+**Status:** fixed in CCAKE (neighbour grid 4× the domain). **Severity:** was a hard crash
+(SIGSEGV) mid-run.
 
 CCAKE SIGSEGVs when radial/longitudinal outflow reaches the edge of the SPH
 grid — it does not gracefully delete particles that leave the domain. Observed
@@ -25,7 +26,7 @@ already complete when this happens (the surface is written; it prints "0
 freeze-out particles"), so nothing physical is lost — CCAKE is just grinding
 on a dead remnant. **Changed the factor to 4×** (a ±14 config domain → ±56
 neighbour grid), which lets the remnant evolve to `max_tau` without overflow.
-This is a local modification to the CCAKE submodule — push it upstream.
+The chain used to patch this in; CCAKE now has it.
 
 **Alternative workarounds (no code change):** cap `max_tau` (~15 for central
 Pb+Pb — freeze-out is done by then; the pbpb example uses this), or use a large
