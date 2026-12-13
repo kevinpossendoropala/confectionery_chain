@@ -232,6 +232,8 @@ finished most of these events.
 setup of the BES tune (`cs2_dependent_zeta_A: 2.6`, `bulk_tau_pi_coeff: 0.25`,
 `lambda_Pipi_mode: disabled`). The example then finishes 15 of 16 separate 0-5% events;
 the last one (event 12 of #5) finishes with `h_T: 0.5`, as do the other 15.
+On CCAKE `main` 8e9fac1c, the chain's pin, the same settings give the same: 40 of 40 and
+15 of 16 (event 12 again).
 
 **Still open:** the other examples and the schema keep CCAKE's default (5.0, λ_ΠΠ on).
 They run, but a long τ_Π is not a neutral choice: set `bulk_tau_pi_coeff` explicitly.
