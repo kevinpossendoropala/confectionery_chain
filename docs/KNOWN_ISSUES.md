@@ -25,7 +25,9 @@ already complete when this happens (the surface is written; it prints "0
 freeze-out particles"), so nothing physical is lost — CCAKE is just grinding
 on a dead remnant. **Changed the factor to 4×** (a ±14 config domain → ±56
 neighbour grid), which lets the remnant evolve to `max_tau` without overflow.
-This is a local modification to the CCAKE submodule — push it upstream.
+This is a patch the chain applies to CCAKE when it builds it
+(`setup/patches/ccake-neighbour-grid-4x.patch`), until CCAKE's `main` has the change
+(CCAKE pull request #36).
 
 **Alternative workarounds (no code change):** cap `max_tau` (~15 for central
 Pb+Pb — freeze-out is done by then; the pbpb example uses this), or use a large

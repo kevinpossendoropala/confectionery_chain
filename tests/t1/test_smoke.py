@@ -37,13 +37,6 @@ SMOKE = {
          'event_0/ccake/freeze_out.dat',
          'q_0.root'],
     ),
-    'wvt_tiny.yml': (
-        ['ampt', 'amptgenesis', 'ccake', 'bqssampler', 'smash', 'qvector_writter'],
-        ['event_0/amptgenesis/ccake_ic.dat',
-         'event_0/ccake/wvt_glass.dat',
-         'event_0/ccake/freeze_out.dat',
-         'q_0.root'],
-    ),
     'trento_fs_tiny.yml': (
         ['trento', 'ccake'],
         ['event_0/trento/ic.hdf',

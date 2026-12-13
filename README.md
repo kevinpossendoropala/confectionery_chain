@@ -23,7 +23,7 @@ the chain there (e.g. to restart from an existing freeze-out surface). See
 | [AMPTGenesis](models/AMPTGenesis) | overlay (AMPT partons smeared onto the hydro grid) | the-nuclear-confectionery/AMPTGenesis | main |
 | [ICCING](models/ICCING) | overlay (initial-state charge fluctuations) | the-nuclear-confectionery/ICCING | main |
 | [freestream](models/freestream) | preequilibrium (free streaming) | Duke-QCD/freestream | pinned commit |
-| [CCAKE](models/CCAKE) | hydrodynamics (viscous SPH, BSQ charges, jets; adaptive smoothing length, WVT glass) | the-nuclear-confectionery/CCAKE | main |
+| [CCAKE](models/CCAKE) | hydrodynamics (viscous SPH, BSQ charges, jets) | the-nuclear-confectionery/CCAKE | main |
 | [BQSSampler](models/BQSSampler) | particlization (BSQ Cooper-Frye sampling) | the-nuclear-confectionery/BQSSampler | main |
 | [analytical_cooperfrye](models/analytical_cooperfrye) | particlization (analytic spectra) | in-tree | — |
 | [smash](models/smash) | afterburner (hadronic transport / decays) | the-nuclear-confectionery/smash | main |
@@ -164,18 +164,6 @@ input:
 See [utils/fragment_jets/README.md](utils/fragment_jets/README.md) for the colour
 treatment, hadron attribution, formation points, and output columns. Build the
 tool with `./chain rebuild fragment_jets`.
-
-## Adaptive smoothing length and the WVT glass
-
-CCAKE can give each SPH particle its own smoothing length
-(`parameters.smoothing_length_mode: adaptive`) and can resample a gridded initial
-condition onto a glass whose particles are placed by density
-(`initial_conditions.wvt`). See
-[examples/pbpb_5p02_trento_wvt](examples/pbpb_5p02_trento_wvt/) and
-[examples/auau_19p6_ampt_wvt](examples/auau_19p6_ampt_wvt/); every option is listed in
-[configs/all_options/ccake.yaml](configs/all_options/ccake.yaml). The glass is made from
-the whole source and CCAKE's `energy_cutoff` is applied afterwards, so with the glass on
-AMPTGenesis writes every cell above 1e-6 GeV/fm^3 unless `energy_density_cutoff` is set.
 
 ## Repository layout
 

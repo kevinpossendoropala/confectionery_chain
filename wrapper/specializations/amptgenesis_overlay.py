@@ -110,14 +110,10 @@ class AmptGenesisOverlay(Overlay):
             # CCAKE needs diffusion columns in the IC only if it reads an initial
             # diffusion current; otherwise omit them.
             output_diffusion = diffusion.get('input_initial_diffusion', False)
-            # match AMPTGenesis's write-cutoff to CCAKE's particle deletion cutoff; with the
-            # WVT glass, write the whole source: CCAKE builds the glass first and cuts after
+            # match AMPTGenesis's write-cutoff to CCAKE's particle deletion cutoff
             e_cutoff = params.get('energy_density_cutoff')
             if e_cutoff is None:
-                if (hydro_ic.get('wvt') or {}).get('enabled', False):
-                    e_cutoff = 1e-6
-                else:
-                    e_cutoff = hydro_params.get('energy_cutoff', 0.15)
+                e_cutoff = hydro_params.get('energy_cutoff', 0.15)
             sample_radius = params.get('sample_radius', {}) or {}
 
             # Section [sample_radius]
