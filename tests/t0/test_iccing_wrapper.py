@@ -39,6 +39,7 @@ def split_config_line(line):
 def iccing_stage(tmp_path, **overrides):
     with open(EXAMPLE) as f:
         cfg = yaml.safe_load(f)
+    del cfg['input']['overlay']['parameters']['max_charge_to_energy']   # set by the tests that want it
     deep_update(cfg, {'global': {'output': str(tmp_path / 'out'), 'tmp': str(tmp_path / 'tmp'),
                                  'basedir': REPO, 'nevents': 5}})
     deep_update(cfg, overrides)

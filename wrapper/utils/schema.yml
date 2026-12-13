@@ -1145,7 +1145,7 @@ properties:
                         description: "Bulk relaxation coefficient mode."
                       bulk_tau_pi_coeff:
                         type: number
-                        description: "Prefactor of the default bulk relaxation time."
+                        description: "Prefactor of the default bulk relaxation time; CCAKE uses 5.0 when unset. With 5.0, TRENTo + ICCING Pb+Pb events abort late (docs/KNOWN_ISSUES.md #7)."
                       modulate_with_tanh:
                         type: boolean
                         default: false
@@ -1172,7 +1172,7 @@ properties:
                         type: string
                         enum: [disabled, default]
                         default: default
-                        description: "Lambda Pi-Pi mode."
+                        description: "Shear -> bulk coupling: default is (8/5)(1/3 - cs^2) tau_Pi, disabled is zero."
                       phi1_mode:
                         type: string
                         enum: [disabled]

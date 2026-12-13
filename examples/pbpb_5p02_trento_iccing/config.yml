@@ -1,7 +1,8 @@
 # Pb+Pb @ sqrt(s_NN) = 5.02 TeV — TRENTo + ICCING chain (LHC, 2+1D with BSQ charges)
 # TRENTo -> ICCING (BSQ charge deposition) -> CCAKE (2+1D) -> BQSSampler -> SMASH decays -> Q-vectors
 #
-# Parameters follow CCAKE's reference config_iccing_PbPb.yaml. The Houston BSQ
+# Grid, shear and freeze-out follow CCAKE's reference config_iccing_PbPb.yaml, which
+# has no bulk viscosity; the bulk setup is the one of the BES tune. The Houston BSQ
 # EoS (the shipped tables/) requires normalize_by_T + restrict_mu_T_ratios true
 # to invert cleanly — omitting them makes the root-finder fail on many cells.
 #
@@ -43,6 +44,9 @@ input:
     type: ICCING
     parameters:
       trento_normalization: 125   # ICCING's internal normalization
+      # No cell may keep |rho|/e > 1/GeV; without the limit CCAKE stops on a negative
+      # entropy density in about 1 event in 5 (docs/KNOWN_ISSUES.md #5).
+      max_charge_to_energy: 1.0
 
   preequilibrium:
     type: none
@@ -65,8 +69,12 @@ input:
           mode: constant
           constant_eta_over_s: 0.12
         bulk:
-          mode: constant             # bulk disabled (shear-only), per PbPb reference
-          constant_zeta_over_s: 0.0
+          mode: cs2_dependent        # zeta/s = A (1/3 - cs^2)^p
+          cs2_dependent_zeta_A: 2.6
+          cs2_dependent_zeta_p: 2.0
+          bulk_tau_pi_coeff: 0.25    # CCAKE's default is 5.0: a bulk relaxation time of
+                                     # several fm/c, with which late aborts appear (#7)
+          lambda_Pipi_mode: disabled # no shear -> bulk coupling
     eos:
       type: table
       online_inverter_enabled: true
@@ -93,6 +101,7 @@ input:
       samples: 500
       sampling_method: regular
       delta_f_shear: true
+      delta_f_bulk: true
       normalize_deltaf: true
       y_max: 5.0
 

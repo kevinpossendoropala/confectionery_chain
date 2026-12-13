@@ -161,10 +161,20 @@ different cells. This is why `pbpb_tiny.yml` moved from seed 8 to seed 1.
 make CCAKE's inverter drop or clip such particles instead of aborting.
 
 **Since v2:** ICCING main has `max_charge_to_energy`, the largest |ρ|/e (1/GeV) a
-quark pair may leave in a cell, and the chain passes it on when it is set
-(`input.overlay.parameters.max_charge_to_energy`). Its default, 0, means no limit,
-so nothing changes unless it is set. Whether it removes these aborts, and what it
-does to the charge fluctuations, has not been measured.
+quark pair may leave in a cell; the chain passes it on when it is set
+(`input.overlay.parameters.max_charge_to_energy`). Its default, 0, means no limit.
+`pbpb_tiny` and the `pbpb_5p02_trento_iccing` example set it to 1. Measured on the
+`pbpb_tiny` event (40 ICCING seeds) and on 16 separate 0-5% events at 0.06 fm:
+
+- aborts below τ = 3 fm/c: 8 of 40 without the limit, 0 of 40 with it; 4 of 16 and 1 of
+  16. The one left (event 12, τ = 1.65 fm/c) aborts with and without the limit, so it is
+  not a charge problem;
+- the energy density is identical and the net B, S, Q stay zero. The summed |ρ_B| and
+  |ρ_Q| change by at most 1.5%, |ρ_S| drops by 3-4% (2σ). The charge eccentricities agree
+  within their errors, except that ε₃ of B and Q is 6-10% lower on the `pbpb_tiny` event
+  (2-3σ); the 16 separate events, with errors of 9-11%, do not show it.
+
+So set it for ICCING runs unless the dilute edge itself is being studied.
 
 ---
 
@@ -186,29 +196,40 @@ exists). The chain's CI does this before the T1 chains.
 
 ---
 
-## 7. TRENTo + ICCING Pb+Pb: CCAKE aborts at τ ≈ 12.8 fm/c with λ_ΠΠ on
+## 7. TRENTo + ICCING Pb+Pb: late CCAKE aborts with the default bulk relaxation time
 
-**Status:** open, yours to decide. **Severity:** the event aborts while the last fluid
-freezes out; `freeze_out.dat` is left empty. `pbpb_tiny` and the
-`pbpb_5p02_trento_iccing` example fail this way.
+**Status:** avoided in the configs; CCAKE's default is unchanged. **Severity:** the event
+aborts while the last fluid freezes out, and `freeze_out.dat` is left empty.
 
-On the `pbpb_tiny` event (2D, 0-5% Pb+Pb, bulk `cs2_dependent`), CCAKE runs normally
-until τ ≈ 12.7-13.2 fm/c, then one particle's entropy runs away, the EoS inversion
-finds no solution and CCAKE exits 148. With 40 ICCING seeds: 32 (ICCING 9234190) and
-31 (ICCING 5cfbb10) such aborts; ICCING is not involved.
+On the `pbpb_tiny` event (2D, 0-5% Pb+Pb, bulk `cs2_dependent`), CCAKE ran normally until
+τ ≈ 11-13 fm/c, then one particle's entropy ran away and the EoS inversion failed (exit
+148, sometimes 255 from a matrix inverse).
 
-- CCAKE 0024421f (July, the chain's pin before v2) finishes these events; every CCAKE
-  from 3615e30f ("EoM fixes and closed-form BDNR causality check", 2026-10-20) on
-  aborts. Bisected with CCAKE built against both Cabana installs, so the build is not
-  the cause.
-- 3615e30f with the `src/eom_default.cpp` of its parent finishes them. That file's
-  change flips the sign of the λ_ΠΠ (shear → bulk) terms of the bulk equation and lets
-  M_bulk enter M_u.
-- The current CCAKE finishes them with `bulk.lambda_Pipi_mode: disabled`, and aborts
-  with the chain's default `default` (λ_ΠΠ = (8/5)(1/3 − c_s²) τ_Π on). Leaving the key
-  out of a bare CCAKE config also turns λ_ΠΠ on (`include/defaults.h` declares the
-  bulk mode defaults as `bool`).
+**Cause:** the bulk relaxation time. CCAKE's `cs2_dependent` τ_Π is
+`bulk_tau_pi_coeff`·A/T, and the coefficient is 5.0 unless it is set, i.e. τ_Π ≈ 5-11
+fm/c, as long as the evolution. The BES tune uses 0.25. Runs to the end out of 40
+ICCING seeds, with CCAKE 8cdc5ade:
 
-**Options:** find what makes the late evolution unstable with λ_ΠΠ on; turn λ_ΠΠ off
-by default in the chain (CCAKE's documented default); or cap `max_tau` (the aborts
-start at τ ≈ 11 fm/c here).
+| `bulk_tau_pi_coeff` | λ_ΠΠ | finish | abort below 3 fm/c (#5) | abort later |
+|---|---|---|---|---|
+| 5.0 (CCAKE's default) | on | 1 | 8 | 31 |
+| 5.0 | off | 33 | 7 | 0 |
+| 5.0, half the time step | on | 6 | 8 | 26 |
+| 0.25 | on | 31 | 8 | 1 |
+| 0.25 | off | 32 | 8 | 0 |
+| 0.25, A = 2.6 | off | 31 | 8 | 1 |
+| 0.25, A = 2.6, `max_charge_to_energy: 1` | off | **40** | 0 | 0 |
+
+The shear → bulk coupling λ_ΠΠ is what drives Π when τ_Π is long, which is why switching
+it off also helps. Its sign in CCAKE is right: in a uniform Bjorken expansion the bulk
+equation gives 0.99 times the λ_ΠΠ of Denicol, Jeon and Gale (arXiv:1403.0962, Eq. 1).
+CCAKE 0024421f (July, the pin before v2) had this term with the opposite sign and
+finished most of these events.
+
+**In the configs:** `pbpb_tiny` and the `pbpb_5p02_trento_iccing` example set the bulk
+setup of the BES tune (`cs2_dependent_zeta_A: 2.6`, `bulk_tau_pi_coeff: 0.25`,
+`lambda_Pipi_mode: disabled`). The example then finishes 15 of 16 separate 0-5% events;
+the last one (event 12 of #5) finishes with `h_T: 0.5`, as do the other 15.
+
+**Still open:** the other examples and the schema keep CCAKE's default (5.0, λ_ΠΠ on).
+They run, but a long τ_Π is not a neutral choice: set `bulk_tau_pi_coeff` explicitly.

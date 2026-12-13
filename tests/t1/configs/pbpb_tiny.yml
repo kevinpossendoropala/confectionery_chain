@@ -43,10 +43,9 @@ input:
     type: ICCING
     parameters:
       trento_normalization: 125
-      # Some ICCING charge realizations put |rho|/e > 1 in dilute edge cells and
-      # CCAKE then stops on a negative entropy density (~1 seed in 7 for this
-      # event, see docs/KNOWN_ISSUES.md #5). Seed 8 became one of them when the
-      # TRENTo frame fix (#4) moved the draws to transposed cells; 1 is clean.
+      # No cell may keep |rho|/e > 1/GeV. Without this limit about 1 seed in 5 of this
+      # event stops in CCAKE on a negative entropy density (docs/KNOWN_ISSUES.md #5).
+      max_charge_to_energy: 1.0
       seed: 1
 
   preequilibrium:
@@ -68,7 +67,13 @@ input:
           mode: constant
           constant_eta_over_s: 0.12
         bulk:
-          mode: cs2_dependent      # shear + bulk both on (no tanh modulation)
+          # Same bulk setup as examples/pbpb_5p02_trento_iccing. With CCAKE's default
+          # bulk_tau_pi_coeff (5.0) this event aborts at tau ~ 13 fm/c (KNOWN_ISSUES #7).
+          mode: cs2_dependent
+          cs2_dependent_zeta_A: 2.6
+          cs2_dependent_zeta_p: 2.0
+          bulk_tau_pi_coeff: 0.25
+          lambda_Pipi_mode: disabled
     eos:
       online_inverter_enabled: true
       normalize_by_T: true
@@ -92,6 +97,7 @@ input:
       samples: 2
       sampling_method: regular
       delta_f_shear: true
+      delta_f_bulk: true
       seed: 42
 
   afterburner:

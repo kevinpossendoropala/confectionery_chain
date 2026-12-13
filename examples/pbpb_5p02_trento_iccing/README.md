@@ -17,6 +17,17 @@ Central Pb+Pb at 5.02 TeV, boost-invariant. ICCING converts the smooth
 TRENTo profile into an event-by-event charge-fluctuating initial state, which
 is what makes the BSQ charge evolution in CCAKE non-trivial at the LHC.
 
+## Settings worth knowing
+
+- `max_charge_to_energy: 1` keeps ICCING from leaving more charge than energy in a dilute
+  cell; without it about one event in five stops in CCAKE (docs/KNOWN_ISSUES.md #5).
+- `bulk_tau_pi_coeff: 0.25`: with CCAKE's default, 5.0, the bulk relaxation time is as long
+  as the evolution and events can abort near freeze-out (docs/KNOWN_ISSUES.md #7).
+- With these settings 15 of 16 separate 0-5% events ran to the end. If one stops, rerun it
+  (a new seed) or raise `h_T` to 0.5.
+- The normalisation (`trento_normalization: 125`) is not tuned to multiplicity data for
+  this setup.
+
 ## Run it
 
 ```sh

@@ -57,7 +57,7 @@ input:
       samples: 500            # oversampling factor
       sampling_method: regular
       delta_f_shear: true
-      delta_f_bulk: false
+      delta_f_bulk: true      # no effect on a surface from a run without bulk viscosity
       normalize_deltaf: true
       eos_column: true        # false for old surfaces without the col-44 EoS flag
       y_max: 5.0

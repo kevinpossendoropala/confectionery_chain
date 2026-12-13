@@ -116,14 +116,14 @@ input:
           cs2_dependent_zeta_A: 1.67552  # Zeta coefficient A.
           cs2_dependent_zeta_p: 2.0  # Zeta coefficient power term.
           relaxation_mode: default  # Bulk relaxation coefficient mode. | options: [default, DNMR]
-          # bulk_tau_pi_coeff: 0  # Prefactor of the default bulk relaxation time. | [no schema default: the module's default applies]
+          # bulk_tau_pi_coeff: 0  # Prefactor of the default bulk relaxation time; CCAKE uses 5.0 when unset. With 5.0, TRENTo + ICCING Pb+Pb events abort late (docs/KNOWN_ISSUES.md #7). | [no schema default: the module's default applies]
           modulate_with_tanh: false  # Use tanh modulation for bulk viscosity.
           bulk_from_trace: false  # Compute bulk pressure from trace of energy-momentum tensor.
           # critical_scaling_enabled: false  # Critical-point scaling of the bulk viscosity. | [no schema default: the module's default applies]
           # critical_scaling_local_xi0: false  # Use the EoS table's local xi_0 in the bulk critical scaling. | [no schema default: the module's default applies]
           # critical_scaling_max: 0  # Cap on the bulk critical enhancement (<= 0: no cap). | [no schema default: the module's default applies]
           delta_PiPi_mode: israel-stewart  # Delta Pi-Pi mode. | options: [israel-stewart]
-          lambda_Pipi_mode: default  # Lambda Pi-Pi mode. | options: [disabled, default]
+          lambda_Pipi_mode: default  # Shear -> bulk coupling: default is (8/5)(1/3 - cs^2) tau_Pi, disabled is zero. | options: [disabled, default]
           phi1_mode: disabled  # Phi1 mode. | options: [disabled]
           phi3_mode: disabled  # Phi3 mode. | options: [disabled]
         diffusion:

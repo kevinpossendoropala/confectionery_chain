@@ -23,9 +23,14 @@ what changes for someone running the chain.
   in which K = 1.44 was calibrated. `sample_radius` is now in units of 2 sigma (default 1;
   it was sigma, default 2). AMPTGenesis main also fixes several bugs of the old pin
   (u/d charges, the initial bulk column, `debug.root` always written).
+- **`pbpb_5p02_trento_iccing`** now has bulk viscosity (the setup of the BES tune: A = 2.6,
+  `bulk_tau_pi_coeff: 0.25`, λ_ΠΠ off, with the sampler's bulk δf) and ICCING's
+  `max_charge_to_energy: 1`; it was shear-only, and 3 of 16 separate 0-5% events aborted in
+  CCAKE. 15 of 16 now finish. `pbpb_tiny` uses the same setup. Its
+  normalisation has not been retuned (KNOWN_ISSUES #5 and #7).
 - **The T2 Gubser check** asked for shear `relaxation_mode: gubser`; CCAKE's value is
   `Gubser`, so the check never used the Gubser relaxation time. It now does; its
-  tolerances are unchanged and it has to be rerun.
+  tolerances are unchanged, and it passes them.
 - **CCAKE** main: 4x neighbour grid (the chain's patch, now upstream), the adaptive
   smoothing length and the WVT glass (off by default), and the fixes listed in CCAKE's
   history. In constant mode the CCAKE physics checks reproduce their references to
