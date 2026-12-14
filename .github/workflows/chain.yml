@@ -63,7 +63,7 @@ jobs:
 
       - name: Install ccache
         shell: bash
-        run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends ccache
+        run: ci/apt-install.sh ccache
 
       - uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
         with:

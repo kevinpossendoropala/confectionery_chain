@@ -1,6 +1,11 @@
+import os
 import sqlite3
 
 def initialize_database(db_path):
+    # SQLite makes the file but not its folder (runs/ in a fresh clone).
+    folder = os.path.dirname(db_path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
     connection = sqlite3.connect(db_path)
     cursor = connection.cursor()
 

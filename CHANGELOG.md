@@ -69,6 +69,8 @@ what changes for someone running the chain.
   `path_to_spectra` was given.
 - The analytical Cooper-Frye stage did not notice when its program failed.
 - The SMASH stage removed its leftovers with an unquoted `rm -rf` through the shell.
+- `wrapper/main.py` stopped with "unable to open database file" when the folder of the
+  database did not exist yet (`runs/pbpb.db` in a fresh clone); it now makes the folder.
 - Free-streaming handoff to CCAKE and the TRENTo frame (x and y, cell centres); see
   KNOWN_ISSUES #2 and #4.
 - Setup refuses the conda `base` env, and never acts on another checkout through a
@@ -124,6 +126,9 @@ what changes for someone running the chain.
 - `ci.yml`: T0 and lint on every pull request; "CI result" is the check to require.
 - `chain.yml`: the whole chain built with `./chain install` and the tiny T1 chains,
   nightly and on pull requests that touch the installation, the wrapper or the pins.
+- A package source of the runner image that fails `apt-get update` (packages.microsoft.com
+  returned 403 on 2026-12-13 and stopped the nightly) is a warning, not a failure
+  (`ci/apt-install.sh`); the install itself still has to succeed.
 - T2 data folders default to `tests/t2/data/` (`CHAIN_VGCC_DIR`,
   `CHAIN_GOLD_SURFACES_DIR` override).
 - `portability.yml` (by hand): `ci/portability.sh`, a fresh install, doctor, T0 and T1, on
