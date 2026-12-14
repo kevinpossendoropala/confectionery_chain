@@ -69,6 +69,8 @@ what changes for someone running the chain.
   `path_to_spectra` was given.
 - The analytical Cooper-Frye stage did not notice when its program failed.
 - The SMASH stage removed its leftovers with an unquoted `rm -rf` through the shell.
+- `wrapper/main.py` stopped with "unable to open database file" when the folder of the
+  database did not exist yet (`runs/pbpb.db` in a fresh clone); it now makes the folder.
 - Free-streaming handoff to CCAKE and the TRENTo frame (x and y, cell centres); see
   KNOWN_ISSUES #2 and #4.
 - Setup refuses the conda `base` env, and never acts on another checkout through a
