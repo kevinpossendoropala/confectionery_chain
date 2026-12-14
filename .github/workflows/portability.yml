@@ -1,13 +1,12 @@
 # The whole install and the t1 chains on other platforms than the nightly's x86-64
-# Ubuntu: Linux on ARM, macOS on Apple silicon, Ubuntu under WSL 2 on Windows, and Rocky
-# Linux 8 (glibc 2.28, as on older clusters) in a container. Each runs ci/portability.sh
-# from a fresh checkout, with no cache. By hand only.
+# Ubuntu: Linux on ARM, Ubuntu under WSL 2 on Windows, and Rocky Linux 8 (glibc 2.28, as
+# on older clusters) in a container. Each runs ci/portability.sh from a fresh checkout,
+# with no cache. By hand only. macOS is tested on a Mac, not here: GitHub's Apple-silicon
+# runners were not available (December 2026).
 name: Portability
 
 on:
   workflow_dispatch:
-  push:
-    branches: [portability]
 
 permissions:
   contents: read
@@ -32,10 +31,6 @@ jobs:
             os: ubuntu-24.04-arm
             envfile: environment.yaml
             jobs: "4"
-          - name: macos-arm64 (macOS 15)
-            os: macos-15
-            envfile: environment-macos.yaml
-            jobs: "3"
     steps:
       - name: Free disk space
         if: runner.os == 'Linux'
@@ -51,11 +46,7 @@ jobs:
         env:
           CHAIN_JOBS: ${{ matrix.jobs }}
           CHAIN_LOG_DIR: ${{ runner.temp }}/t1
-        # On macOS, only the system's own folders: a Mac with Xcode's command line tools
-        # and conda, without the Homebrew tools the runner has (bash 5, wget, coreutils).
-        run: |
-          if [[ "$RUNNER_OS" == macOS ]]; then export PATH=/usr/bin:/bin:/usr/sbin:/sbin; fi
-          ci/portability.sh ${{ matrix.envfile }}
+        run: ci/portability.sh ${{ matrix.envfile }}
 
       - name: Keep the logs
         if: failure()

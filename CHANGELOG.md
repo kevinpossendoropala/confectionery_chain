@@ -111,7 +111,8 @@ what changes for someone running the chain.
 - T2 data folders default to `tests/t2/data/` (`CHAIN_VGCC_DIR`,
   `CHAIN_GOLD_SURFACES_DIR` override).
 - `portability.yml` (by hand): `ci/portability.sh`, a fresh install, doctor, T0 and T1, on
-  Linux ARM, macOS 15, WSL 2 (Ubuntu 24.04) and Rocky Linux 8 (glibc 2.28).
+  Linux ARM, WSL 2 (Ubuntu 24.04) and Rocky Linux 8 (glibc 2.28). macOS is tested on a
+  Mac (GitHub's Apple-silicon runners were not available).
 
 ### Removed
 
