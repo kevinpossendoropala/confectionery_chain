@@ -77,9 +77,9 @@ in about a minute and a half on 12 cores.
 
    ```sh
    cp examples/pbpb_5p02_trento_ccake/config.yml my_pbpb.yml
-   sed -i -e "s|<REPLACE:/path/for/results>|$PWD/runs/pbpb|" \
-          -e "s|<REPLACE:/path/for/scratch>|$PWD/runs/pbpb_tmp|" \
-          -e "s|<REPLACE:/path/to/confectionery_chain>|$PWD|" my_pbpb.yml
+   sed -i.bak -e "s|<REPLACE:/path/for/results>|$PWD/runs/pbpb|" \
+              -e "s|<REPLACE:/path/for/scratch>|$PWD/runs/pbpb_tmp|" \
+              -e "s|<REPLACE:/path/to/confectionery_chain>|$PWD|" my_pbpb.yml
    ```
 
 2. Run event 0:
