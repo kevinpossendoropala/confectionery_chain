@@ -1,0 +1,143 @@
+# The whole install and the t1 chains on other platforms than the nightly's x86-64
+# Ubuntu: Linux on ARM, macOS on Apple silicon, Ubuntu under WSL 2 on Windows, and Rocky
+# Linux 8 (glibc 2.28, as on older clusters) in a container. Each runs ci/portability.sh
+# from a fresh checkout, with no cache. By hand only.
+name: Portability
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [portability]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portability-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONNOUSERSITE: "1"
+
+jobs:
+  native:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-arm64 (Ubuntu 24.04)
+            os: ubuntu-24.04-arm
+            envfile: environment.yaml
+            jobs: "4"
+          - name: macos-arm64 (macOS 15)
+            os: macos-15
+            envfile: environment-macos.yaml
+            jobs: "3"
+    steps:
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Install, doctor, t0, t1
+        env:
+          CHAIN_JOBS: ${{ matrix.jobs }}
+          CHAIN_LOG_DIR: ${{ runner.temp }}/t1
+        # On macOS, only the system's own folders: a Mac with Xcode's command line tools
+        # and conda, without the Homebrew tools the runner has (bash 5, wget, coreutils).
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then export PATH=/usr/bin:/bin:/usr/sbin:/sbin; fi
+          ci/portability.sh ${{ matrix.envfile }}
+
+      - name: Keep the logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-${{ matrix.os }}
+          path: |
+            setup/logs/
+            ${{ runner.temp }}/t1/**/*.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  container:
+    name: rockylinux-8 (container)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      # The tools a cluster's login node normally has; everything else comes from conda.
+      - name: Install, doctor, t0, t1
+        run: |
+          docker run --rm -v "$PWD:/chain" -w /chain -e CHAIN_JOBS=4 -e PYTHONNOUSERSITE=1 \
+            -e CHAIN_LOG_DIR=/chain/t1-logs rockylinux:8 bash -c '
+              set -e
+              dnf install -y -q git make patch tar bzip2 curl rsync which findutils diffutils
+              git config --global --add safe.directory "*"
+              ci/portability.sh environment.yaml'
+
+      - name: Keep the logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-rockylinux-8
+          path: |
+            setup/logs/
+            t1-logs/**/*.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  wsl:
+    name: wsl2 (Ubuntu 24.04 on Windows)
+    runs-on: windows-2025
+    timeout-minutes: 340
+    steps:
+      - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4 # v7.2.0
+        with:
+          distribution: Ubuntu-24.04
+          wsl-version: 2
+          additional-packages: git curl make patch rsync bzip2 ca-certificates
+
+      # Cloned inside WSL, in the Linux home folder, as the README says (not under /mnt/c).
+      - name: Install, doctor, t0, t1
+        shell: wsl-bash {0}
+        run: |
+          set -euo pipefail
+          git clone -q "${{ github.server_url }}/${{ github.repository }}" ~/chain
+          cd ~/chain
+          git checkout -q "${{ github.sha }}"
+          git submodule update --init --recursive -q
+          CHAIN_JOBS=4 CHAIN_LOG_DIR="$HOME/t1" ci/portability.sh environment.yaml
+
+      - name: Copy the logs out of WSL
+        if: failure()
+        shell: wsl-bash {0}
+        run: |
+          mkdir -p logs
+          cp -r ~/chain/setup/logs logs/setup 2>/dev/null || true
+          find ~/t1 -name '*.log' -exec cp --parents {} logs/ \; 2>/dev/null || true
+
+      - name: Keep the logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-wsl2
+          path: logs/
+          if-no-files-found: ignore
+          retention-days: 14

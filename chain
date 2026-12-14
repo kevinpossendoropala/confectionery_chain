@@ -235,7 +235,7 @@ cmd_doctor() {
   check "conda env active (CONDA_PREFIX)" test -n "${CONDA_PREFIX:-}"
   check "conda env is not 'base' (build into the chain env)" test "${CONDA_DEFAULT_ENV:-}" != "base"
   check "python is the env's python (not system)" bash -c '[[ "$(command -v python)" == "${CONDA_PREFIX}"/* ]]'
-  check "g++" command -v g++
+  check "C++ compiler ($CHAIN_CXX)" command -v "$CHAIN_CXX"
   check "gfortran" command -v gfortran
   check "cmake" command -v cmake
   check "python yaml+jsonschema" python -c 'import yaml, jsonschema'

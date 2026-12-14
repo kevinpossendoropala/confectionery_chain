@@ -25,7 +25,7 @@ VERLET="$CABANASRC/core/src/Cabana_VerletList.hpp"
 if git -C "$CABANASRC" apply --check "$PATCH" 2>/dev/null; then
   git -C "$CABANASRC" apply "$PATCH"
 fi
-[[ "$(sha256sum "$VERLET" | cut -d' ' -f1)" == "$CABANA_VERLETLIST_SHA256" ]] \
+[[ "$(sha256_of "$VERLET")" == "$CABANA_VERLETLIST_SHA256" ]] \
   || die "Cabana_VerletList.hpp is not the expected file after the patch"
 
 # Core only. MPI and HDF5 are switched off on purpose (the env has both): with MPI
@@ -36,7 +36,7 @@ cmake -S "$CABANASRC" -B "$CABANASRC/build" \
   -DCMAKE_CXX_STANDARD=17 \
   -DCMAKE_PREFIX_PATH="$PREFIX" \
   -DCMAKE_INSTALL_PREFIX="$PREFIX" \
-  -DCMAKE_CXX_COMPILER=g++ \
+  -DCMAKE_CXX_COMPILER="$CHAIN_CXX" \
   -DCMAKE_DISABLE_FIND_PACKAGE_MPI=ON \
   -DCMAKE_DISABLE_FIND_PACKAGE_HDF5=ON \
   -DCabana_REQUIRE_CUDA=OFF \

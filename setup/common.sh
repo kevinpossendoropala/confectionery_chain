@@ -12,11 +12,36 @@ if [[ -n "${WORKDIR:-}" && "$WORKDIR" != "$CHAIN_ROOT" ]]; then
     "$WORKDIR" "$CHAIN_ROOT" >&2
 fi
 export WORKDIR="$CHAIN_ROOT"
-export JOBS="${CHAIN_JOBS:-$(nproc 2>/dev/null || echo 8)}"
+export JOBS="${CHAIN_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 8)}"
+
+# The C++ compiler given to the libraries built here (Kokkos, Cabana): the env's g++ on
+# Linux; on macOS the env's clang++ (environment-macos.yaml), which $CXX names.
+if [[ -z "${CHAIN_CXX:-}" ]]; then
+  if [[ "$(uname -s)" == Darwin ]]; then CHAIN_CXX="${CXX:-clang++}"; else CHAIN_CXX=g++; fi
+fi
+export CHAIN_CXX
 
 log()  { printf '\033[1;34m[chain]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[chain] WARNING:\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31m[chain] ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
+
+# fetch <url> <file>: download with wget, or with curl where there is no wget (macOS).
+fetch() {
+  if command -v wget >/dev/null 2>&1; then
+    wget -O "$2" "$1"
+  else
+    curl -fL --retry 3 -o "$2" "$1"
+  fi
+}
+
+# sha256_of <file>: the SHA-256 of a file (sha256sum on Linux, shasum on macOS).
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+  else
+    shasum -a 256 "$1" | cut -d' ' -f1
+  fi
+}
 
 require_conda() {
   [[ -n "${CONDA_PREFIX:-}" ]] || die "no active conda environment — create and activate the chain env first:
@@ -38,8 +63,8 @@ require_conda() {
       (often a 'module load' ahead of conda, or conda init not sourced last).
       Fix so 'which python' is \$CONDA_PREFIX/bin/python — e.g.:  module purge; conda activate ${CONDA_DEFAULT_ENV:-ctop}"
   fi
-  _gxx="$(command -v g++ || true)"
-  [[ "$_gxx" == "$CONDA_PREFIX"/* ]] || warn "g++ resolves to ${_gxx:-<none>} (outside the env); builds may use a system compiler. Prefer the env's compiler (module purge; reactivate)."
+  _gxx="$(command -v "$CHAIN_CXX" || true)"
+  [[ "$_gxx" == "$CONDA_PREFIX"/* ]] || warn "$CHAIN_CXX resolves to ${_gxx:-<none>} (outside the env); builds may use a system compiler. Prefer the env's compiler (module purge; reactivate)."
   export PREFIX="$CONDA_PREFIX"
   # Build-time locations expected by the modules (same values `setup/env.sh`
   # persists into the conda env itself).

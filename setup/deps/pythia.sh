@@ -12,7 +12,7 @@ fi
 
 cd "$PREFIX"
 if [[ ! -d "pythia$PYTHIA_VER" ]]; then
-  [[ -f "pythia$PYTHIA_VER.tgz" ]] || wget "https://pythia.org/releases/pythia83/pythia$PYTHIA_VER.tgz"
+  [[ -f "pythia$PYTHIA_VER.tgz" ]] || fetch "https://pythia.org/releases/pythia83/pythia$PYTHIA_VER.tgz" "pythia$PYTHIA_VER.tgz"
   tar xf "pythia$PYTHIA_VER.tgz" && rm -f "pythia$PYTHIA_VER.tgz"
 fi
 cd "pythia$PYTHIA_VER"

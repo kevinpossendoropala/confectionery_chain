@@ -1,0 +1,49 @@
+# The chain's conda environment on macOS (Apple silicon or Intel). The same as
+# environment.yaml except the compilers, and bash and make from conda-forge.
+#   conda env create -f environment-macos.yaml
+name: ctop
+channels:
+  - conda-forge
+dependencies:
+  # Python and scientific libraries
+  - python=3.10
+  - numpy
+  - pyyaml
+  - h5py
+  - scipy
+  - matplotlib
+  - pandas
+  - uproot
+  - seaborn
+  - pytest
+  - jsonschema
+  
+  # General libraries and tools
+  - parallel
+  # Compilers: conda-forge's clang (with OpenMP) and gfortran for macOS. They set CC,
+  # CXX and FC on activation; Xcode's command line tools provide the SDK.
+  - c-compiler
+  - cxx-compiler
+  - fortran-compiler
+  - llvm-openmp
+  - gfortran  # the plain name, which AMPT's build calls
+  - bash>=5  # ./chain needs bash 4 or newer; macOS has 3.2
+  - make
+  - openmpi
+  - hdf5
+  - zlib
+  - doxygen
+  - gsl=2.7  # 2.7.1 is not on conda-forge
+  - cmake>=3.24,<4  # some modules still declare cmake_minimum_required < 3.5
+  - eigen=3.4.0
+  - yaml-cpp>=0.8
+  - sqlite  # qvector_analysis
+  
+  # Boost (specific version)
+  - boost=1.78.0
+  - boost-cpp=1.78.0
+  
+  # ROOT (no GUI/display dependencies needed)
+  - root_base=6.32
+  - ca-certificates
+  - openssl

@@ -1,0 +1,9 @@
+# Scripts, patches and configs keep LF line endings even in a checkout made with Windows
+# git (core.autocrlf), where CRLF would break bash, patch and the build.
+/chain        text eol=lf
+*.sh          text eol=lf
+*.py          text eol=lf
+*.patch       text eol=lf
+*.yml         text eol=lf
+*.yaml        text eol=lf
+Makefile      text eol=lf
