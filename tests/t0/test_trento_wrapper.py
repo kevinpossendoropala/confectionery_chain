@@ -5,7 +5,8 @@ import pytest
 import yaml
 
 from conftest import REPO, deep_update
-from specializations.trento_initial_condition import SHIPPED_ENTROPY_DICT, TrentoInitialCondition
+from specializations.trento_initial_condition import (SHIPPED_ENTROPY_DICT, TrentoInitialCondition,
+                                                      ensure_trento_data_home)
 from utils.input_file import InputFile
 
 EXAMPLE = os.path.join(REPO, 'examples', 'pbpb_5p02_trento_ccake', 'config.yml')
@@ -75,3 +76,18 @@ def test_output_is_relative_to_the_event_directory(tmp_path):
 def test_freestreaming_reads_the_hdf5_file(tmp_path):
     stage = trento_stage(tmp_path, **{'input': {'preequilibrium': {'type': 'freestreaming'}}})
     assert written_config(stage)['output'] == os.path.join('trento', 'ic.hdf')
+
+
+def test_trento_data_home_is_made_under_home(tmp_path, monkeypatch):
+    """Known issue #6: without XDG_DATA_HOME, TRENTo needs ~/.local/share to exist."""
+    monkeypatch.delenv('XDG_DATA_HOME', raising=False)
+    monkeypatch.setenv('HOME', str(tmp_path))
+    assert ensure_trento_data_home() == str(tmp_path / '.local' / 'share')
+    assert (tmp_path / '.local' / 'share').is_dir()
+
+
+def test_trento_data_home_follows_xdg_data_home(tmp_path, monkeypatch):
+    monkeypatch.setenv('XDG_DATA_HOME', str(tmp_path / 'a' / 'b'))
+    assert ensure_trento_data_home() == str(tmp_path / 'a' / 'b')
+    assert (tmp_path / 'a' / 'b').is_dir()
+    ensure_trento_data_home()  # a second call finds it there

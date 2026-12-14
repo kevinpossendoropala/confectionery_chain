@@ -66,8 +66,6 @@ say "t0"
 python -m pytest tests/t0 -q || rc=1
 
 say "t1"
-# TRENTo makes its cache folder without its parents (docs/KNOWN_ISSUES.md #6)
-mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}"
 python -m pytest tests/t1 -v -rs --basetemp="$T1_DIR" || rc=1
 
 exit "$rc"

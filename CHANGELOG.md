@@ -73,6 +73,8 @@ what changes for someone running the chain.
   KNOWN_ISSUES #2 and #4.
 - Setup refuses the conda `base` env, and never acts on another checkout through a
   `WORKDIR` stored in the env.
+- TRENTo stopped before the first event on a machine without `~/.local/share`
+  (KNOWN_ISSUES #6); the TRENTo stage now makes the folder first.
 
 ### New
 
@@ -93,6 +95,10 @@ what changes for someone running the chain.
   `scripts/submit_from_surfaces.sh` and needs its folders set.
 - The scripts export `PYTHONNOUSERSITE=1`, so packages in `~/.local` cannot shadow the
   env's.
+- Other machines: `environment-macos.yaml` for macOS (clang, OpenMP, gfortran and bash 5
+  from conda-forge). The setup scripts work without `wget`, `sha256sum`, `nproc` or `g++`
+  (Kokkos and Cabana get their compiler from `CHAIN_CXX`, `g++` on Linux as before).
+  `.gitattributes` keeps LF line endings in a checkout made with Windows git.
 
 ### Tests and CI
 
@@ -104,6 +110,8 @@ what changes for someone running the chain.
   nightly and on pull requests that touch the installation, the wrapper or the pins.
 - T2 data folders default to `tests/t2/data/` (`CHAIN_VGCC_DIR`,
   `CHAIN_GOLD_SURFACES_DIR` override).
+- `portability.yml` (by hand): `ci/portability.sh`, a fresh install, doctor, T0 and T1, on
+  Linux ARM, macOS 15, WSL 2 (Ubuntu 24.04) and Rocky Linux 8 (glibc 2.28).
 
 ### Removed
 

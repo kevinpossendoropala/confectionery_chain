@@ -11,6 +11,21 @@ from utils.db import insert_initial_condition
 from stages.initial_condition import InitialCondition
 
 
+def ensure_trento_data_home() -> str:
+    """Make the folder in which TRENTo caches its cross-section parameter.
+
+    TRENTo uses $XDG_DATA_HOME/trento, or ~/.local/share/trento when XDG_DATA_HOME is
+    not set (get_data_home in src/nucleon.cxx), and makes only the last folder of that
+    path. On a machine without ~/.local/share it stops before the first event
+    (docs/KNOWN_ISSUES.md #6), so the parent is made here first.
+    """
+    data_home = os.environ.get('XDG_DATA_HOME')
+    if data_home is None:
+        data_home = os.path.join(os.environ['HOME'], '.local', 'share')
+    os.makedirs(data_home, exist_ok=True)
+    return data_home
+
+
 # ---------------------------------------------------------------------------
 # Standalone sparse-file utilities (importable without the wrapper class)
 # ---------------------------------------------------------------------------
@@ -275,6 +290,7 @@ class TrentoInitialCondition(InitialCondition):
         trento_executable = self.config['global']['basedir'] + '/models/trento/build/src/trento'
         print(f"Running: {trento_executable} -c {config_file_path} > {output_file}")
         event_dir = os.path.join(self.config['global']['output'], "event_" + str(event_id))
+        ensure_trento_data_home()
         with open(output_file, 'w') as f:
             result = subprocess.run([trento_executable, '-c', config_file_path],
                                     stdout=f, stderr=subprocess.STDOUT, cwd=event_dir)

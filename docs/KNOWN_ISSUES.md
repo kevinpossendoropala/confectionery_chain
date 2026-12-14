@@ -182,7 +182,7 @@ So set it for ICCING runs unless the dilute edge itself is being studied.
 
 ## 6. TRENTo stops when `~/.local/share` does not exist
 
-**Status:** open. **Severity:** TRENTo exits 1 before the first event.
+**Status:** worked around in the chain. **Severity:** TRENTo exits 1 before the first event.
 
 TRENTo caches its cross-section parameter in `$XDG_DATA_HOME/trento` (default
 `~/.local/share/trento`) and makes that folder with `fs::create_directory`
@@ -190,8 +190,10 @@ TRENTo caches its cross-section parameter in `$XDG_DATA_HOME/trento` (default
 `~/.local/share` does not exist (a fresh CI runner, a new account) it stops with
 `boost::filesystem::create_directory: No such file or directory`.
 
-**Workaround:** `mkdir -p ~/.local/share` (or set `XDG_DATA_HOME` to a folder that
-exists). The chain's CI does this before the T1 chains.
+**Workaround:** the chain's TRENTo stage makes the folder before it runs TRENTo
+(`ensure_trento_data_home` in `wrapper/specializations/trento_initial_condition.py`).
+Running TRENTo by hand on such a machine still needs `mkdir -p ~/.local/share` (or an
+`XDG_DATA_HOME` that exists).
 
 **Real fix:** `fs::create_directories` in TRENTo.
 
