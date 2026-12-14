@@ -39,22 +39,63 @@ each one, so a given commit of the chain always builds the same codes.
 
 ## Installation
 
-You need Linux, conda (or mamba), git, and about 10 GB of disk: 4.5 GB for the
-conda environment and 4 GB for the modules and tables. The first install takes
-about 35 minutes on 32 cores; set the number of parallel build jobs with
-`CHAIN_JOBS` (the default is every core).
+The chain runs on Linux (also under WSL 2 on Windows) and on Macs with Apple
+silicon. You need git, internet access during the install, and about 15 GB of
+disk: 4.6 GB for the conda environment, 4 GB for the modules and tables, and
+about 6 GB of downloaded packages, which `conda clean --all` removes afterwards.
+
+### 1. conda
+
+You need conda 23.10 or newer, or mamba. Older versions of conda take hours to
+set up this environment, or run out of memory. Check with
+
+```sh
+conda --version
+conda config --show solver     # should say libmamba
+```
+
+If you have no conda, or an older one:
+
+- on a cluster, look for a module first (`module avail conda`, `module avail
+  forge`). On Delta: `module load miniforge3-python`, then `conda init bash`
+  once and log in again;
+- anywhere else, install Miniforge in your own folder (no admin rights needed):
+
+  ```sh
+  curl -L -O "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-$(uname)-$(uname -m).sh"
+  bash Miniforge3-$(uname)-$(uname -m).sh -b -p ~/miniforge3
+  ~/miniforge3/bin/conda init "$(basename "$SHELL")"     # then open a new terminal
+  ```
+
+If your home folder has a small quota, as on most clusters, keep the
+environment and conda's downloads on a bigger disk:
+
+```sh
+conda config --add envs_dirs /a/bigger/disk/conda/envs
+conda config --add pkgs_dirs /a/bigger/disk/conda/pkgs
+```
+
+On a Mac you also need Xcode's command line tools: `xcode-select --install`.
+
+### 2. Install
 
 ```sh
 git clone https://github.com/the-nuclear-confectionery/confectionery_chain.git
 cd confectionery_chain
 
-conda env create -f environment.yaml     # makes an environment called "ctop"
+conda create -n ctop --file conda-linux-64.lock   # on a Mac: conda-osx-arm64.lock
 conda activate ctop
 
 ./chain install
 conda deactivate && conda activate ctop  # loads the variables the install stored in the env
 ./chain doctor                           # checks that everything was built
 ```
+
+The lock files list the exact packages the chain was tested with, so conda has
+nothing to solve. `environment.yaml` (`environment-macos.yaml` on a Mac, and
+on an Intel Mac) lists what the chain needs without fixing the versions:
+`conda env create -f environment.yaml` gives the newest versions that fit,
+which nobody has tested yet.
 
 `./chain install` checks out the submodules, builds the libraries the modules
 need (HepMC3, PYTHIA 8, Kokkos and Cabana, installed into the conda
@@ -63,7 +104,32 @@ fails, the others are still built; the message names the failed pieces, and
 `setup/logs/<name>.log` has the build output. Running it again only redoes what
 is missing.
 
+It took 12 minutes on 32 cores of Delta and about 20 minutes on a MacBook.
+`CHAIN_JOBS` sets the number of parallel build jobs (the default is every
+core); on a Mac with 16 GB of memory or less, use `CHAIN_JOBS=4`.
+
 Do not install into the conda `base` environment: `./chain` refuses to.
+
+### On a cluster
+
+- Several modules are compiled for the processor of the machine that builds
+  them. Build on the kind of node you will run on: a program built on another
+  kind can stop with "Illegal instruction".
+- `./chain install` downloads code and tables. If the compute nodes have no
+  internet, run it on a login node with `CHAIN_JOBS=4`.
+
+### On Windows
+
+Use WSL 2 with Ubuntu, and clone into your Linux home folder (`~`), not under
+`/mnt/c`: files there are much slower and lose their Unix permissions.
+
+### On a Mac
+
+Tested on Apple silicon with macOS 26. The install chooses a macOS SDK that the
+environment's compiler can use (the newest SDKs can be too new for it) and
+applies a few build settings that only macOS needs; `CHANGELOG.md` lists them.
+ICCING uses Boost's Bessel function on a Mac, so its numbers can differ from
+Linux in the last digits.
 
 ## Running an example
 
@@ -142,8 +208,16 @@ git pull
 ./chain status          # the "pinned" and "HEAD" columns should now agree
 ```
 
-If `environment.yaml` changed, update the environment first
-(`conda env update -f environment.yaml`) and run `./chain install`.
+If the lock file changed, make the environment again, then run `./chain install`
+(it rebuilds the libraries it keeps in the environment):
+
+```sh
+conda deactivate
+conda env remove -n ctop
+conda create -n ctop --file conda-linux-64.lock   # on a Mac: conda-osx-arm64.lock
+conda activate ctop
+./chain install
+```
 
 **Try the newest commit of one module**, for example CCAKE:
 

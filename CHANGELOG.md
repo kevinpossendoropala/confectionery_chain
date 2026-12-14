@@ -117,6 +117,11 @@ what changes for someone running the chain.
     the last bits.
   - analytical_cooperfrye is built with the env's compiler, not `/usr/bin/c++`.
   - `environment-macos.yaml` adds pkg-config, which HDF5's `h5c++` needs (TRENTo).
+- Lock files: `conda-linux-64.lock` and `conda-osx-arm64.lock` list the exact packages
+  the chain was tested with (`conda create -n ctop --file <lock file>`, no solving). They
+  were made with `conda list --explicit --md5` from envs that passed the install, the
+  doctor, the example, T0 and T1. The README installs from them and explains conda's
+  version, Miniforge, clusters, WSL and macOS.
 
 ### Tests and CI
 
