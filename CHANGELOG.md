@@ -102,6 +102,9 @@ what changes for someone running the chain.
 - `ci.yml`: T0 and lint on every pull request; "CI result" is the check to require.
 - `chain.yml`: the whole chain built with `./chain install` and the tiny T1 chains,
   nightly and on pull requests that touch the installation, the wrapper or the pins.
+- A package source of the runner image that fails `apt-get update` (packages.microsoft.com
+  returned 403 on 2026-12-13 and stopped the nightly) is a warning, not a failure
+  (`ci/apt-install.sh`); the install itself still has to succeed.
 - T2 data folders default to `tests/t2/data/` (`CHAIN_VGCC_DIR`,
   `CHAIN_GOLD_SURFACES_DIR` override).
 
