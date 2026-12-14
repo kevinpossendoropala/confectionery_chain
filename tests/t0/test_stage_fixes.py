@@ -2,7 +2,9 @@
 
   - afterdecays with a path_to_spectra given in the config stopped with a KeyError;
   - the clean-up after SMASH ran "rm -rf" with unquoted paths;
-  - the analytical particlization did not check the exit status of ./fo.
+  - the analytical particlization did not check the exit status of ./fo;
+  - a database path in a folder that does not exist yet (runs/pbpb.db in a fresh
+    clone, as in the README) stopped with "unable to open database file".
 """
 import os
 import stat
@@ -14,6 +16,7 @@ from conftest import REPO, deep_update
 from specializations.afterdecays_afterburner import AfterdecaysAfterburner
 from specializations.analytical_particlization import run_fo
 from specializations.smash_afterburner import remove_smash_leftovers
+from utils.db import initialize_database
 from utils.input_file import InputFile
 
 EXAMPLE = os.path.join(REPO, 'examples', 'pbpb_5p02_trento_ccake', 'config.yml')
@@ -91,3 +94,17 @@ def test_a_failing_analytical_run_stops(tmp_path):
 
 def test_a_successful_analytical_run_goes_on(tmp_path):
     run_fo(str(fake_fo(tmp_path, 0)))
+
+
+def test_the_database_folder_is_made(tmp_path):
+    path = tmp_path / 'runs' / 'pbpb.db'
+    connection = initialize_database(str(path))
+    connection.close()
+    assert path.is_file()
+
+
+def test_a_database_in_the_current_folder_still_opens(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    connection = initialize_database('run.db')
+    connection.close()
+    assert (tmp_path / 'run.db').is_file()
