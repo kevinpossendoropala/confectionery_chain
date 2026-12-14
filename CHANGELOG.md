@@ -99,6 +99,22 @@ what changes for someone running the chain.
   from conda-forge). The setup scripts work without `wget`, `sha256sum`, `nproc` or `g++`
   (Kokkos and Cabana get their compiler from `CHAIN_CXX`, `g++` on Linux as before).
   `.gitattributes` keeps LF line endings in a checkout made with Windows git.
+- macOS: the whole chain builds and runs with the env's clang 16 (which ROOT 6.32 holds
+  back) and a recent Command Line Tools. Everything below applies on macOS only.
+  - The setup scripts choose the SDK once per `./chain` run: xcrun's, else the newest
+    installed one with which C++20 `<complex>` compiles (the math.h of SDK 27 needs a newer
+    clang in C++20 mode; qvector_writter and qvector_analysis failed). CMake builds get it
+    as `CMAKE_OSX_SYSROOT`; Kokkos is rebuilt when the choice changes.
+  - `setup/macos.cmake`, passed to every CMake build: keeps `std::unary_function` for
+    Boost 1.78 (TRENTo, AMPTGenesis), turns off libc++'s availability marks, which refused
+    floating-point `std::to_chars` (ICCING), and drops clang's second rpath with OpenMP.
+  - dyld refuses a program with the same rpath twice: CCAKE, SMASH and AMPT built but did
+    not start. SMASH takes the rpath from ROOT only, AMPT links with `-nodefaultrpaths`.
+  - ICCING takes `cyl_bessel_k` from Boost.Math, which libc++ lacks
+    (`setup/patches/iccing-libcxx-cyl-bessel-k.patch`): its results differ from Linux in
+    the last bits.
+  - analytical_cooperfrye is built with the env's compiler, not `/usr/bin/c++`.
+  - `environment-macos.yaml` adds pkg-config, which HDF5's `h5c++` needs (TRENTo).
 
 ### Tests and CI
 

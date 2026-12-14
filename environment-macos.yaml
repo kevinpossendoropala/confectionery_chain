@@ -31,6 +31,7 @@ dependencies:
   - make
   - openmpi
   - hdf5
+  - pkg-config  # HDF5's h5c++ calls it (TRENTo finds HDF5 through h5c++)
   - zlib
   - doxygen
   - gsl=2.7  # 2.7.1 is not on conda-forge

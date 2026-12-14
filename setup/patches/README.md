@@ -9,11 +9,16 @@ inside the submodule's own repo.
   absent (container builds); a reverse dry-run makes re-application a safe no-op.
 - `bqssampler-*.patch` — applied to `models/BQSSampler` by
   `setup/modules/bqssampler.sh`, same mechanism.
+- `iccing-*.patch` — applied to `models/ICCING` by `setup/modules/iccing.sh`, same
+  mechanism, **on macOS only**.
 
 ## Current patches
 - **`ccake-neighbour-grid-4x.patch`** — `src/system_state.cpp`: neighbour-grid
   extent `2×` → `4×` the initial domain, so the post-freeze-out remnant can expand
   without running off the grid.
+- **`iccing-libcxx-cyl-bessel-k.patch`** (macOS only) — `src/correlation.cpp`: with
+  libc++, which has no C++17 special math functions, take `cyl_bessel_k` from
+  Boost.Math. Results differ from libstdc++'s in the last bits. Belongs upstream in ICCING.
 
 The jet final-state patch (parton PDG id, `jet_final.dat`) and the BQSSampler
 config-spaces patch were retired: both changes are in the modules' `main`.

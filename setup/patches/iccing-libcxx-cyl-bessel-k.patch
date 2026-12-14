@@ -1,0 +1,17 @@
+diff --git a/src/correlation.cpp b/src/correlation.cpp
+index 197c131..08ec619 100644
+--- a/src/correlation.cpp
++++ b/src/correlation.cpp
+@@ -1,5 +1,12 @@
+ #include "correlation.h"
+ 
++#if defined(_LIBCPP_VERSION)
++// libc++ (macOS) has no C++17 special math functions such as std::cyl_bessel_k: use
++// Boost.Math's. Added by the chain on macOS (setup/patches/iccing-*.patch).
++#include <boost/math/special_functions/bessel.hpp>
++using boost::math::cyl_bessel_k;
++#endif
++
+ using namespace std;
+ 
+ //__________________________________________________________________________________________

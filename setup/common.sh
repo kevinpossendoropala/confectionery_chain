@@ -76,6 +76,63 @@ require_conda() {
   export PYTHIA8_ROOT_DIR="${PREFIX}/pythia8316"
   export HEPMC_DIR="${PREFIX}"
   export SMASH_DIR="${WORKDIR}/models/smash"
+  if [[ "$(uname -s)" == Darwin ]]; then macos_pick_sdk; fi
+}
+
+# macOS only: choose the SDK the builds use, once per ./chain run (the choice is exported
+# in CHAIN_MACOS_SDK, so module scripts reuse it). The env's clang 16 cannot compile
+# <complex> in C++20 against the newest SDKs (their math.h needs a newer compiler), so try
+# xcrun's SDK first, then every other installed SDK, newest first, and take the first one
+# with which a small C++20 program (<complex>, std::to_chars of a double) compiles and
+# links with the flags the builds use.
+macos_pick_sdk() {
+  if [[ -n "${CHAIN_MACOS_SDK:-}" ]]; then
+    export SDKROOT="$CHAIN_MACOS_SDK"
+    return 0
+  fi
+  local tmp sdk real ver ok="" tried=" " candidates=()
+  tmp="$(mktemp -d)"
+  cat >"$tmp/probe.cpp" <<'EOF'
+#include <charconv>
+#include <complex>
+int main() {
+  char buf[64];
+  const std::complex<double> z(3.0, 4.0);
+  return std::to_chars(buf, buf + sizeof(buf), std::abs(z)).ec == std::errc() ? 0 : 1;
+}
+EOF
+  sdk="$(xcrun --show-sdk-path 2>/dev/null || true)"
+  [[ -n "$sdk" ]] && candidates+=("$sdk")
+  while IFS= read -r sdk; do candidates+=("$sdk"); done < <(
+    for sdk in /Library/Developer/CommandLineTools/SDKs/MacOSX*.sdk \
+               "$(xcode-select -p 2>/dev/null)"/Platforms/MacOSX.platform/Developer/SDKs/MacOSX*.sdk \
+               /Applications/Xcode*.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX*.sdk; do
+      [[ -d "$sdk" ]] || continue
+      # The version is in the name of the link (MacOSX15.sdk) or of its target
+      ver="$(basename "$sdk" .sdk | sed 's/^MacOSX//')"
+      real="$(cd -P "$sdk" && pwd)"
+      [[ -n "$ver" ]] || ver="$(basename "$real" .sdk | sed 's/^MacOSX//')"
+      printf '%s\t%s\n' "$ver" "$real"
+    done | sort -t$'\t' -k1,1Vr | cut -f2)
+  for sdk in "${candidates[@]}"; do
+    real="$(cd -P "$sdk" 2>/dev/null && pwd)" || continue
+    [[ "$tried" == *" $real "* ]] && continue
+    tried+="$real "
+    # shellcheck disable=SC2086  # the env's flag variables are lists of words
+    if "$CHAIN_CXX" -std=c++20 -D_LIBCPP_DISABLE_AVAILABILITY -isysroot "$real" \
+         ${CPPFLAGS:-} ${CXXFLAGS:-} ${LDFLAGS:-} "$tmp/probe.cpp" -o "$tmp/probe" >/dev/null 2>&1; then
+      ok="$real"
+      break
+    fi
+  done
+  rm -rf "$tmp"
+  if [[ -n "$ok" ]]; then
+    log "macOS SDK: $ok"
+    export SDKROOT="$ok"
+  else
+    warn "no installed macOS SDK compiles C++20 <complex> with $CHAIN_CXX; keeping SDKROOT=${SDKROOT:-<unset>} (C++20 modules such as qvector_writter will likely fail)"
+  fi
+  export CHAIN_MACOS_SDK="${SDKROOT:-}"
 }
 
 # Stamps mark completed external-dependency installs inside the conda prefix,
@@ -94,6 +151,13 @@ cmake_build() {
     rm -rf "$src/build"
   fi
   mkdir -p "$src/build"
-  cmake -S "$src" -B "$src/build" "$@"
+  if [[ "$(uname -s)" == Darwin ]]; then
+    # macOS only: libc++ settings (setup/macos.cmake) and the SDK macos_pick_sdk chose
+    cmake -S "$src" -B "$src/build" \
+      -DCMAKE_PROJECT_INCLUDE="$WORKDIR/setup/macos.cmake" \
+      ${SDKROOT:+-DCMAKE_OSX_SYSROOT="$SDKROOT"} "$@"
+  else
+    cmake -S "$src" -B "$src/build" "$@"
+  fi
   cmake --build "$src/build" -j "$JOBS"
 }
