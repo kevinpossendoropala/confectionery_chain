@@ -11,6 +11,14 @@
 #   ./chain doctor                  environment / build sanity checks
 #   ./chain validate [t0|t1|t2]     run the validation tiers (default t0)
 #   ./chain modules                 list known modules
+
+# bash 4 or newer: the registry below uses associative arrays. macOS's own bash is 3.2;
+# the env's is 5. Without this check bash 3.2 stops with "unbound variable".
+if [ "${BASH_VERSINFO:-0}" -lt 4 ]; then
+  echo "chain: needs bash 4 or newer, this is ${BASH_VERSION:-not bash}." \
+       "Activate the env first (conda activate ctop), then run ./chain again." >&2
+  exit 1
+fi
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -3,11 +3,6 @@
 # project() call, so it applies even where a project's CMakeLists overwrites
 # CMAKE_CXX_FLAGS (AMPTGenesis does).
 
-# Boost 1.78's boost/functional.hpp (included by boost/multi_array, used by TRENTo and,
-# through ROOT, by AMPTGenesis) still names std::unary_function and std::binary_function,
-# which libc++ removes in C++17 unless asked to keep them.
-add_compile_definitions(_LIBCPP_ENABLE_CXX17_REMOVED_UNARY_BINARY_FUNCTION)
-
 # conda-forge's libc++ 16 headers mark floating-point std::to_chars unavailable for every
 # deployment target (ICCING uses it). The binaries link the env's own libc++
 # (@rpath/libc++.1.dylib, which has it), not the system one, so these annotations do not

@@ -115,6 +115,10 @@ Do not install into the conda `base` environment: `./chain` refuses to.
 - Several modules are compiled for the processor of the machine that builds
   them. Build on the kind of node you will run on: a program built on another
   kind can stop with "Illegal instruction".
+- A few packages in `conda-linux-64.lock` (pythia8, awkward-cpp) are built for
+  processors with AVX2 (Intel since 2013, AMD since 2015). On older nodes, create
+  the env from `environment.yaml` instead: conda then picks builds for that
+  processor.
 - `./chain install` downloads code and tables. If the compute nodes have no
   internet, run it on a login node with `CHAIN_JOBS=4`.
 
