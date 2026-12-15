@@ -147,6 +147,11 @@ what changes for someone running the chain.
 
 ### Tests and CI
 
+- `chain.yml` keeps its two caches (the env and ccache) per processor, keyed on the flags
+  `-march=native` gives on the runner. CCAKE, TRENTo and PYTHIA are built with
+  `-march=native`, which ccache treats as the same flag everywhere, so it can hand objects
+  compiled for one processor to a runner with another. In pull request #10, CCAKE died
+  with SIGILL in T1 after ccache had reused 300 of 421 objects from the nightly run.
 - T0 covers the config each stage writes for its module (TRENTo, ICCING, AMPT,
   AMPTGenesis, CCAKE, BQSSampler, the afterburners); every fix above has a test that
   failed before it.

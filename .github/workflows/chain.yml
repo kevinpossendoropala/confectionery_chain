@@ -4,7 +4,8 @@
 #
 # The conda env, with the dependencies ./chain install builds into it (Kokkos, Cabana,
 # HepMC3, PYTHIA), is cached and rebuilt when environment.yaml or setup/ change. The
-# modules are rebuilt every run, through ccache.
+# modules are rebuilt every run, through ccache. Both caches are kept per processor (see
+# the Processor step).
 name: Chain
 
 on:
@@ -61,6 +62,20 @@ jobs:
         with:
           submodules: recursive
 
+      # CCAKE, TRENTo and PYTHIA are built with -march=native, which ccache treats as the
+      # same flag on every machine. Objects cached on a runner with another processor can
+      # use instructions this one lacks: CCAKE then dies with SIGILL. So both caches are
+      # keyed on the flags -march=native resolves to here.
+      - name: Processor
+        id: cpu
+        shell: bash
+        run: |
+          grep -m1 'model name' /proc/cpuinfo
+          out="$(gcc -march=native -E -v - </dev/null 2>&1)"
+          flags="$(awk '/ -march=/ {print; exit}' <<<"$out")"
+          echo "${flags##* -march=}" | cut -d' ' -f1
+          echo "id=$(sha256sum <<<"$flags" | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
       - name: Install ccache
         shell: bash
         run: ci/apt-install.sh ccache
@@ -75,7 +90,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.ENV_PREFIX }}
-          key: chain-env-${{ hashFiles('environment.yaml', 'setup/common.sh', 'setup/env.sh', 'setup/deps/*.sh', 'models/CCAKE/ci/cabana-0.8.0-verletlist.patch') }}
+          key: chain-env-${{ steps.cpu.outputs.id }}-${{ hashFiles('environment.yaml', 'setup/common.sh', 'setup/env.sh', 'setup/deps/*.sh', 'models/CCAKE/ci/cabana-0.8.0-verletlist.patch') }}
 
       - name: Create the env
         if: steps.env-cache.outputs.cache-hit != 'true'
@@ -85,8 +100,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: chain-ccache-${{ github.run_id }}
-          restore-keys: chain-ccache-
+          key: chain-ccache-${{ steps.cpu.outputs.id }}-${{ github.run_id }}
+          restore-keys: chain-ccache-${{ steps.cpu.outputs.id }}-
 
       - name: ./chain install
         run: |
@@ -108,7 +123,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: chain-ccache-${{ github.run_id }}
+          key: chain-ccache-${{ steps.cpu.outputs.id }}-${{ github.run_id }}
 
       - name: ./chain doctor
         run: |
