@@ -43,6 +43,21 @@ sha256_of() {
   fi
 }
 
+# require_tools: the system tools the install and the runs use that the conda env does
+# not provide. Without patch, the CCAKE patch would be skipped with only a warning;
+# without rsync, every event fails (the wrapper copies the tables with it).
+require_tools() {
+  local t missing=()
+  for t in git make patch rsync; do
+    command -v "$t" >/dev/null 2>&1 || missing+=("$t")
+  done
+  command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1 || missing+=(curl)
+  (( ${#missing[@]} == 0 )) && return 0
+  die "missing system tools: ${missing[*]}. Install them, then run ./chain again:
+      Ubuntu, Debian or WSL:  sudo apt install ${missing[*]}
+      Rocky, Fedora or RHEL:  sudo dnf install ${missing[*]}"
+}
+
 require_conda() {
   [[ -n "${CONDA_PREFIX:-}" ]] || die "no active conda environment — create and activate the chain env first:
       conda env create -f environment.yaml && conda activate ctop"

@@ -128,6 +128,12 @@ what changes for someone running the chain.
   (Boost 1.78 needs numpy < 2 there); the Mac env had numpy 2.2.
 - `./chain` checks for bash 4 or newer and, if it is older, says to activate the env. Under
   macOS's own bash 3.2 it stopped with "unbound variable".
+- `./chain install` and `./chain rebuild` first check for the system tools the conda env
+  does not provide (git, make, patch, rsync, curl or wget) and name any that are missing;
+  `./chain doctor` checks them too, and the README lists them. On a fresh Ubuntu under
+  WSL, which has no make, every build failed with CMake's "unable to find a build
+  program". Without patch the CCAKE patch was skipped with only a warning; without rsync
+  every event failed.
 - `environment.yaml` and `environment-macos.yaml` list `nodefaults`: with Miniconda or
   Anaconda, conda otherwise adds Anaconda's own channel (`repo.anaconda.com`), whose
   terms of use can require a licence, and mixes its builds with conda-forge's.

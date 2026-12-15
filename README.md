@@ -40,9 +40,19 @@ each one, so a given commit of the chain always builds the same codes.
 ## Installation
 
 The chain runs on Linux (also under WSL 2 on Windows) and on Macs with Apple
-silicon. You need git, internet access during the install, and about 15 GB of
-disk: 4.6 GB for the conda environment, 4 GB for the modules and tables, and
-about 6 GB of downloaded packages, which `conda clean --all` removes afterwards.
+silicon. You need internet access during the install, about 15 GB of disk
+(4.6 GB for the conda environment, 4 GB for the modules and tables, and about
+6 GB of downloaded packages, which `conda clean --all` removes afterwards), and
+a few system tools: git, make, patch, rsync and curl. Clusters have them; on a
+fresh Ubuntu or WSL install them with
+
+```sh
+sudo apt install git make patch rsync curl
+```
+
+(`sudo dnf install ...` on Rocky or Fedora). On a Mac they come with Xcode's
+command line tools and the conda environment. `./chain install` stops and names
+any that are missing.
 
 ### 1. conda
 
