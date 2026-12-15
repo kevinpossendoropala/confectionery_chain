@@ -117,6 +117,12 @@ what changes for someone running the chain.
     the last bits.
   - analytical_cooperfrye is built with the env's compiler, not `/usr/bin/c++`.
   - `environment-macos.yaml` adds pkg-config, which HDF5's `h5c++` needs (TRENTo).
+  - `environment-macos.yaml` pins ROOT 6.32.16 and Boost 1.85 (Linux keeps Boost 1.78), so
+    the Mac env comes from conda-forge alone. With `nodefaults` and Boost 1.78, conda gave
+    ROOT 6.32.0, built with runtime C++ modules, whose interpreter fails at start (libc++
+    16 has no `<mdspan>`): SMASH aborted and qvector_writter crashed in T1. 6.32.16 cannot
+    be installed with Boost 1.78 (icu). Boost 1.85's `cyl_bessel_k` (ICCING) gives the same
+    numbers as 1.78's.
 - `environment.yaml` and `environment-macos.yaml` list `nodefaults`: with Miniconda or
   Anaconda, conda otherwise adds Anaconda's own channel (`repo.anaconda.com`), whose
   terms of use can require a licence, and mixes its builds with conda-forge's.

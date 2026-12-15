@@ -125,9 +125,11 @@ Use WSL 2 with Ubuntu, and clone into your Linux home folder (`~`), not under
 
 ### On a Mac
 
-Tested on Apple silicon with macOS 26. The install chooses a macOS SDK that the
-environment's compiler can use (the newest SDKs can be too new for it) and
-applies a few build settings that only macOS needs; `CHANGELOG.md` lists them.
+Tested on Apple silicon with macOS 26. The Mac uses ROOT 6.32.16 and Boost 1.85,
+while Linux uses Boost 1.78: with Boost 1.78, conda-forge gives the Mac ROOT
+6.32.0, whose interpreter does not work there. The install chooses a macOS SDK
+that the environment's compiler can use (the newest SDKs can be too new for it)
+and applies a few build settings that only macOS needs; `CHANGELOG.md` lists them.
 ICCING uses Boost's Bessel function on a Mac, so its numbers can differ from
 Linux in the last digits.
 

@@ -1,5 +1,6 @@
 # The chain's conda environment on macOS (Apple silicon or Intel). The same as
-# environment.yaml except the compilers, and bash and make from conda-forge.
+# environment.yaml except the compilers, bash and make from conda-forge, and the Boost
+# and ROOT versions.
 #   conda env create -f environment-macos.yaml
 name: ctop
 channels:
@@ -41,11 +42,13 @@ dependencies:
   - yaml-cpp>=0.8
   - sqlite  # qvector_analysis
   
-  # Boost (specific version)
-  - boost=1.78.0
-  - boost-cpp=1.78.0
+  # macOS: Boost 1.85 (Linux: 1.78) and ROOT 6.32.16. With Boost 1.78, conda-forge gives
+  # ROOT 6.32.0, whose interpreter fails at start on a Mac (its C++ modules need <mdspan>,
+  # not in libc++ 16); 6.32.16's libxml2 needs icu 75 or none, Boost 1.78 needs icu <= 73.
+  - boost=1.85
+  - boost-cpp=1.85
   
   # ROOT (no GUI/display dependencies needed)
-  - root_base=6.32
+  - root_base=6.32.16
   - ca-certificates
   - openssl
